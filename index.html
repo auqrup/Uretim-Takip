@@ -70,6 +70,24 @@ label.f{display:block;font-size:13px;color:var(--mute);margin:12px 2px 6px;font-
 .pq{flex:none;width:42px;height:42px;padding:2px;background:#fff;border:1px solid var(--line);border-radius:6px}.pq svg{width:100%;height:100%;display:block}
 .pnum{flex:none;min-width:46px;text-align:center;font-weight:900;color:var(--brand);font-size:17px;line-height:1.05}.pnum small{display:block;font-size:10.5px;font-weight:700;color:var(--mute)}
 #uPend .roll{gap:8px}.tx.pt>div{font-size:14px}.tx.pt .mk2{font-weight:800;font-size:15px}.tx.pt .small{font-size:12px}
+/* Kayıt onayı */
+#okFx{position:fixed;inset:0;z-index:40;background:rgba(8,40,22,.72);display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:14px}
+#okFx.open{display:flex;animation:okIn .18s ease-out}
+.okb{background:#fff;border-radius:24px;padding:22px 20px 16px;width:100%;max-width:360px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35);border:4px solid var(--ship);animation:okPop .45s cubic-bezier(.2,1.6,.4,1)}
+.okc{width:92px;height:92px;display:block;margin:0 auto 6px}
+.okc circle{fill:var(--ship);stroke:none;transform-origin:center;animation:okPop .4s ease-out}
+.okc path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:40;animation:okDraw .35s .25s ease-out forwards}
+.okt{font-weight:900;color:var(--ship);font-size:22px;letter-spacing:.06em}
+.oktop{font-size:54px;font-weight:900;color:var(--brand);line-height:1.05;margin-top:4px}
+.oklbl{font-size:19px;font-weight:800;margin-top:4px}
+.okmk{font-size:24px;font-weight:900;margin-top:4px}
+.okcnt{font-size:15px;font-weight:800;color:var(--brand);margin-top:8px}
+.okno{font-family:monospace;color:var(--mute);margin-top:4px}
+.okbar{height:5px;background:#e3f3ea;border-radius:3px;margin-top:12px;overflow:hidden}.okbar i{display:block;height:100%;background:var(--ship);animation:okBar 2.6s linear forwards}
+.okundo{border:none;background:#fff;color:var(--bad);font:inherit;font-weight:800;font-size:16px;padding:12px 22px;border-radius:14px}
+@keyframes okIn{from{opacity:0}}@keyframes okPop{from{transform:scale(.6);opacity:0}}@keyframes okDraw{to{stroke-dashoffset:0}}@keyframes okBar{from{width:100%}to{width:0}}
+#uPend .roll.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%,40%{background:#c9f0d8}100%{background:transparent}}
 .cuh{display:flex;justify-content:space-between;gap:8px;margin:14px 2px 4px;font-weight:800;color:var(--brand)}.cuh span{font-size:13px;color:var(--mute)}
 .pos{flex:none;width:26px;height:26px;border-radius:50%;background:#e9f1f1;color:var(--brand);font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center}
 /* Desen fotoğrafı + sipariş tablosu */
@@ -178,17 +196,20 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
   html,body{background:#fff!important;margin:0}
   #printArea{display:block}
 }
-.plabel{position:relative;overflow:hidden;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;box-sizing:border-box;display:flex;gap:2.5mm;padding:2.5mm;page-break-after:always;break-after:page}
+.plabel{position:relative;overflow:hidden;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;box-sizing:border-box;display:flex;flex-direction:column;gap:1.5mm;padding:3mm;page-break-after:always;break-after:page}
 .plabel:last-child{page-break-after:auto;break-after:auto}
-.plabel.h{flex-direction:row;align-items:center}
-.plabel.v{flex-direction:column;align-items:center;text-align:center}
+.plabel .lh{display:flex;justify-content:space-between;align-items:center;gap:2mm;border-bottom:.4mm solid #000;flex:none}
+.plabel .lh b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:900}.plabel .lh span{flex:none;font-weight:700}
+.plabel .li{flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.plabel .li img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.plabel .nd{font-weight:900;border:.4mm solid #000;border-radius:2mm;padding:2mm 4mm;text-align:center}
+.plabel .lt{width:100%;border-collapse:collapse;table-layout:fixed;flex:none}
+.plabel .lt th,.plabel .lt td{border:.3mm solid #000;padding:0 1.5mm;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.05}
+.plabel .lt th{width:34%;font-weight:700;background:#eee}.plabel .lt td{font-weight:900}
+.plabel .lq{flex:none;display:flex;align-items:center;justify-content:center;gap:3mm}
 .plabel .q svg{width:100%;height:100%;display:block}
-.plabel .t{flex:1;min-width:0;line-height:1.18;width:100%}
-.plabel .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.plabel .b{font-weight:900}
 .plabel .sn{font-family:'Courier New',monospace;font-weight:900}
-.plabel .sw{display:inline-block;width:.95em;height:.95em;border-radius:50%;border:.3mm solid #000;vertical-align:-.1em;margin-right:1mm}
-.plabel .mk{font-weight:900;font-size:1.3em}
+.plabel .sw{display:inline-block;width:.85em;height:.85em;border-radius:50%;border:.3mm solid #000;vertical-align:-.08em;margin-right:1mm}
 .plabel.a4{border:.3mm dashed #999}
 </style>
 <style id="pageStyle"></style>
@@ -223,12 +244,11 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
       <div class="card">
         <label class="f" style="margin-top:0">Etiket boyutu (yazıcıya göre)</label>
         <select id="uSize">
-          <option value="100x60">100 × 60 mm</option>
-          <option value="100x70">100 × 70 mm</option>
-          <option value="100x100">100 × 100 mm</option>
-          <option value="100x150">100 × 150 mm</option>
-          <option value="80x50">80 × 50 mm</option>
-          <option value="60x40">60 × 40 mm</option>
+          <option value="100x150">100 × 150 mm (dikey)</option>
+          <option value="80x120">80 × 120 mm</option>
+          <option value="70x100">70 × 100 mm</option>
+          <option value="60x100">60 × 100 mm</option>
+          <option value="50x80">50 × 80 mm</option>
           <option value="a4">A4 kâğıt (normal yazıcı ile deneme)</option>
         </select>
         <button class="btn sec sm" onclick="testLabel()">🖨 Deneme etiketi yazdır</button>
@@ -403,6 +423,19 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
 <div class="sheet dlg" id="imgView" onclick="this.classList.remove('open')"><div class="box" style="padding:10px;max-width:640px">
   <img id="imgBig" alt="" style="width:100%;border-radius:12px;display:block;background:#eee"><p id="imgCap" style="text-align:center;font-weight:800;margin:10px 0 4px;color:var(--brand)"></p>
 </div></div>
+<div id="okFx" onclick="if(event.target===this)okClose()">
+  <div class="okb" onclick="okClose()">
+    <svg class="okc" viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14 27 l8 8 l16 -17"/></svg>
+    <div class="okt">KAYDEDİLDİ</div>
+    <div id="okTop" class="oktop"></div>
+    <div id="okLbl" class="oklbl"></div>
+    <div id="okMk" class="okmk"></div>
+    <div id="okCnt" class="okcnt"></div>
+    <div id="okNo" class="okno"></div>
+    <div class="okbar"><i></i></div>
+  </div>
+  <button class="okundo" onclick="okUndo()">↩ Yanlış – geri al</button>
+</div>
 <div id="toast"></div>
 <div id="printArea"></div>
 <script>
@@ -499,24 +532,21 @@ document.querySelectorAll('#tabbar button').forEach(b=>b.onclick=()=>go(b.datase
    Müşteri → sipariş → desen ve renk (fotoğrafla) → metre + kg → Kaydet.
    Her top kaydedilince üretime işlenir ve "Etiket bekleyenler" listesine girer;
    etiketler istenince hepsi birden (veya tek tek) basılır. */
-const SELK='uretim-secim', LASTC='uretim-son-renk';
-let U=(()=>{ try{ return JSON.parse(LS.get(SELK))||{}; }catch(e){ return {}; } })(); // {cu, o, cid}
-const saveSel=()=>LS.set(SELK,JSON.stringify(U));
+// Seçim sadece bu oturumda tutulur: uygulama her açılışta boş başlar (müşteri, desen ve renk elle seçilir).
+let U={}; // {cu, o, cid}
 const custList=()=>[...new Set(act().map(o=>o.customer))].sort((a,b)=>a.localeCompare(b,'tr'));
 const custOrders=cu=>act().filter(o=>o.customer===cu);
 function renderUretim(){
   const l=act(); $('uNoOrder').style.display=l.length?'none':'block'; $('uForm').style.display=l.length?'block':'none';
   const cs=custList();
-  if(!cs.includes(U.cu)) U.cu=cs.length===1?cs[0]:'';
+  if(!cs.includes(U.cu)) U.cu='';
   $('uCust').innerHTML=`<option value="">— Müşteri seçin —</option>`+cs.map(c=>`<option value="${esc(c)}">${esc(c)} (${custOrders(c).length})</option>`).join(''); $('uCust').value=U.cu||'';
   const os=U.cu?custOrders(U.cu):[];
   if(!os.find(o=>o.id===U.o)) U.o=os.length===1?os[0].id:'';
   $('uOrdWrap').style.display=U.cu?'block':'none';
   $('uOrder').innerHTML=(os.length>1?`<option value="">— Sipariş seçin —</option>`:'')+os.map(o=>`<option value="${o.id}">${o.no?'#'+esc(o.no):'(no yok)'} · ${fmtD(o.date)} · ${groupsOf(o).length} desen</option>`).join(''); $('uOrder').value=U.o||'';
   const o=orderById(U.o);
-  if(o&&!colorOf(o,U.cid)){ const last=LS.get(LASTC); U.cid=colorOf(o,last)?last:(o.colors.length===1?o.colors[0].id:''); }
-  if(!o) U.cid='';
-  saveSel();
+  if(!o||!colorOf(o,U.cid)) U.cid='';
   $('uPickWrap').style.display=o?'block':'none';
   const c=o&&colorOf(o,U.cid);
   $('uPick').innerHTML=c?(()=>{ const x=calcColor(o.id,c.id); return `${thumbHTML(prodOf(o,c),56,false)}<span class="pk-t"><b>${esc(prodOf(o,c)||'—')}</b><span><span class="dot" style="background:${c.hex};width:13px;height:13px"></span> ${esc(c.name)} · ${x.r}/${x.q}</span></span><span class="pk-c">▾</span>`; })()
@@ -538,7 +568,7 @@ function openPick(){
       <div class="chips">${cs.map(c=>{ const x=calcColor(o.id,c.id); return `<button class="chip${c.id===U.cid?' on':''}${x.r>=x.q?(x.r>x.q?' over':' full'):''}" onclick="pickSet('${c.id}')"><span class="dot" style="background:${c.hex};width:20px;height:20px"></span><span>${esc(c.name)}<small>${x.r} / ${x.q} top${x.r>=x.q?(x.r>x.q?' · fazla':' ✓'):''}</small></span></button>`; }).join('')}</div></div>`; }).join('');
   $('pickSheet').classList.add('open');
 }
-function pickSet(cid){ closeSheet('pickSheet'); U.cid=cid; LS.set(LASTC,cid); renderUretim(); setTimeout(()=>$('uM').focus(),60); }
+function pickSet(cid){ closeSheet('pickSheet'); U.cid=cid; renderUretim(); setTimeout(()=>$('uM').focus(),60); }
 function nextN(oid,cid){ return rollsOf(oid,cid).reduce((a,r)=>Math.max(a,r.n||0),0)+1; }
 /* Sipariş içi top numarası (ono): siparişin tüm topları 1, 2, 3… (desen/renkten bağımsız) */
 function nextOno(oid){ return rollsOf(oid).reduce((a,r)=>Math.max(a,r.ono||0),0)+1; }
@@ -555,19 +585,55 @@ function nextSerial(){ return Math.max(S.meta.lastSerial||0,S.rolls.reduce((a,r)
 $('uM').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('uKg').focus(); } });
 $('uKg').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); saveRoll(); } });
 $('uSave').onclick=()=>saveRoll();
-function saveRoll(){
+async function saveRoll(){
+  if(saveRoll.busy) return;
   const o=orderById(U.o), c=o&&colorOf(o,U.cid);
   if(!o) return toast('Sipariş seçin'); if(!c) return toast('Desen ve renk seçin');
   const m=num($('uM').value), kg=num($('uKg').value);
   if(!(m>0)){ toast('Metre girin'); return $('uM').focus(); }
   if(!(kg>0)){ toast('Ağırlık (kg) girin'); return $('uKg').focus(); }
   if(m>5000||kg>2000) return note('Metre veya kg çok büyük görünüyor. Kontrol edin.');
-  const ser=nextSerial();
-  const r={id:String(ser).padStart(6,'0'),orderId:o.id,colorId:c.id,n:nextN(o.id,c.id),ono:nextOno(o.id),m:Math.round(m*100)/100,kg:Math.round(kg*100)/100,date:today(),ts:Date.now()};
-  DB.write([['put','rolls',r],['put','meta',{...S.meta,lastSerial:ser}]]);
-  $('uM').value=''; $('uKg').value=''; $('uM').focus();
-  toast(`Kaydedildi ✓ Top ${r.ono} · ${f1(r.m)} m · ${f1(r.kg)} kg`);
+  saveRoll.busy=true;
+  try{
+    const M2=Math.round(m*100)/100, K2=Math.round(kg*100)/100, rs=rollsOf(o.id,c.id), x=calcColor(o.id,c.id), lbl=`${prodOf(o,c)?prodOf(o,c)+' · ':''}${c.name}`;
+    // 1) Aynı top iki kez mi? (aynı renk, aynı metre ve kg, son 15 dakika)
+    const dup=rs.filter(r=>r.m===M2&&r.kg===K2&&Date.now()-r.ts<15*60000).sort((a,b)=>b.ts-a.ts)[0];
+    if(dup){ warnFx(); if(!await ask(`⚠️ AYNI TOP İKİ KEZ Mİ?\n\nBu renkte ${fmtTs(dup.ts).slice(-5)}'de aynı ölçüyle bir top kaydedildi:\nTop ${onoOf(dup)} · ${f1(M2)} m · ${f1(K2)} kg\n\nBu YENİ bir top mu? (Evet = yeni top olarak kaydet)`)) return; }
+    // 2) Sipariş adedi doldu mu?
+    if(x.q&&x.r>=x.q){ warnFx(); if(!await ask(`⚠️ Bu renk tamamlandı (${x.r} / ${x.q}).\n${lbl}\n\nBu top FAZLA olarak kaydedilecek (${x.r+1} / ${x.q}). Devam edilsin mi?`)) return; }
+    // 3) Metre/kg oranı bu renkteki diğer toplara uyuyor mu? (yazım hatası yakalamak için)
+    const ok=rs.filter(r=>r.m>0&&r.kg>0);
+    if(ok.length>=2){ const avg=ok.reduce((a,r)=>a+r.kg/r.m,0)/ok.length*1000, cur=K2/M2*1000;
+      if(Math.abs(cur-avg)/avg>0.3){ warnFx(); if(!await ask(`⚠️ Ölçü farklı görünüyor.\n\nBu renkteki toplar ortalama ${Math.round(avg)} g/m.\nBu top: ${f1(M2)} m · ${f1(K2)} kg = ${Math.round(cur)} g/m.\n\nMetre ve kg doğru mu?`)) return; } }
+    const ser=nextSerial();
+    const r={id:String(ser).padStart(6,'0'),orderId:o.id,colorId:c.id,n:nextN(o.id,c.id),ono:nextOno(o.id),m:M2,kg:K2,date:today(),ts:Date.now()};
+    DB.write([['put','rolls',r],['put','meta',{...S.meta,lastSerial:ser}]]);
+    $('uM').value=''; $('uKg').value='';
+    okFx(r,lbl,x.r+1,x.q);
+  } finally{ saveRoll.busy=false; }
 }
+/* Kayıt onayı: ses + titreşim + tam ekran animasyon (Geri al ile iptal) */
+let ACX=null;
+function tone(seq){ try{ ACX=ACX||new (window.AudioContext||window.webkitAudioContext)(); const t0=ACX.currentTime;
+  seq.forEach(([f,at,d,type])=>{ const o=ACX.createOscillator(), g=ACX.createGain(); o.type=type||'sine'; o.frequency.value=f;
+    g.gain.setValueAtTime(0.0001,t0+at); g.gain.exponentialRampToValueAtTime(0.35,t0+at+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t0+at+d);
+    o.connect(g); g.connect(ACX.destination); o.start(t0+at); o.stop(t0+at+d+0.05); }); }catch(e){} }
+function warnFx(){ tone([[440,0,.18,'square'],[330,.2,.3,'square']]); try{ navigator.vibrate&&navigator.vibrate([200,80,200]); }catch(e){} }
+let okT=null, okId=null;
+function okFx(r,lbl,cnt,q){
+  tone([[784,0,.15],[1047,.13,.15],[1319,.26,.35]]); try{ navigator.vibrate&&navigator.vibrate([90,50,90]); }catch(e){}
+  okId=r.id;
+  $('okTop').textContent='Top '+r.ono; $('okLbl').textContent=lbl; $('okMk').textContent=`${f1(r.m)} m · ${f1(r.kg)} kg`;
+  $('okCnt').innerHTML=q?(cnt===q?'✅ Bu renk tamamlandı: '+cnt+' / '+q:cnt>q?'⚠️ Fazla: '+cnt+' / '+q:'Bu renkte '+cnt+' / '+q):'';
+  $('okNo').textContent='No '+r.id;
+  const el=$('okFx'); el.classList.remove('open'); void el.offsetWidth; el.classList.add('open');
+  clearTimeout(okT); okT=setTimeout(okClose,2600);
+}
+function okClose(){ clearTimeout(okT); const el=$('okFx'); if(!el.classList.contains('open')) return; el.classList.remove('open');
+  const row=document.querySelector(`#uPend [data-id="${okId}"]`); if(row){ row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); row.scrollIntoView({block:'nearest',behavior:'smooth'}); }
+  setTimeout(()=>$('uM').focus(),50); }
+function okUndo(){ clearTimeout(okT); $('okFx').classList.remove('open'); const r=S.rolls.find(x=>x.id===okId);
+  if(r&&!r.printTs&&!r.loadTs){ DB.write([['del','rolls',r.id]]); tone([[523,0,.15],[392,.15,.25]]); toast('Geri alındı – Top '+r.ono+' silindi'); } setTimeout(()=>$('uM').focus(),50); }
 /* Etiket bekleyenler: kaydedilmiş ama etiketi henüz basılmamış toplar (eski kayıtlar basılmış sayılır) */
 const pendingRolls=()=>S.rolls.filter(r=>!r.printTs&&!r.parti&&r.ts>0&&orderById(r.orderId)&&!orderById(r.orderId).archived).sort((a,b)=>a.ts-b.ts);
 function renderPending(){
@@ -579,7 +645,7 @@ function renderPending(){
 function pendRow(r,i){ // sıra no · Top no · bilgi · QR
   const o=orderById(r.orderId), c=colorOf(o,r.colorId)||{name:'?'};
   const q=qrcode(0,'M'); q.addData(r.id); q.make();
-  return `<div class="roll"><span class="pos" title="Sıra">${i}</span><div class="pnum">Top ${onoOf(r)}<small>/ ${orderQty(o)}</small></div>
+  return `<div class="roll" data-id="${r.id}"><span class="pos" title="Sıra">${i}</span><div class="pnum">Top ${onoOf(r)}<small>/ ${orderQty(o)}</small></div>
     <div class="tx pt"><div><b>${esc([o?prodOf(o,c):'',c.name].filter(Boolean).join(' · '))}</b></div><div class="mk2">${f1(r.m)} m · ${f1(r.kg)} kg</div><div class="small">${esc(oLabel(o))} · No ${r.id}</div></div>
     <span class="pq">${q.createSvgTag({cellSize:2,margin:0,scalable:true})}</span>
     <button class="ib" onclick="reprint('${r.id}')" aria-label="etiket yazdır">🖨</button></div>`;
@@ -616,36 +682,30 @@ async function delRoll(id){
 
 /* ================= ETİKET BASKI ================= */
 const SIZEK='uretim-etiket-boyut';
-$('uSize').value=LS.get(SIZEK)||'100x60';
+$('uSize').value=LS.get(SIZEK)||'100x150'; if(!$('uSize').value) $('uSize').value='100x150';
 $('uSize').onchange=e=>LS.set(SIZEK,e.target.value);
-function labelSize(){ const v=$('uSize').value||'100x60'; if(v==='a4') return {w:100,h:60,a4:true}; const [w,h]=v.split('x').map(Number); return {w,h}; }
+function labelSize(){ const v=$('uSize').value||'100x150'; if(v==='a4') return {w:100,h:150,a4:true}; const [w,h]=v.split('x').map(Number); return {w,h}; }
+/* Dikey etiket: üstte desen fotoğrafı, altında tablo (Top no, desen, renk, metre, kg, seri no), en altta QR */
 function labelHTML(r,L){
-  const o=orderById(r.orderId)||{customer:'?',colors:[]}, c=colorOf(o,r.colorId)||{name:'?',hex:'#fff',qty:0}, p=prodOf(o,c);
+  const o=orderById(r.orderId)||{customer:'?',colors:[]}, c=colorOf(o,r.colorId)||{name:'?',hex:'#fff'}, p=prodOf(o,c);
   const q=qrcode(0,'M'); q.addData(r.id); q.make(); const qsvg=q.createSvgTag({cellSize:4,margin:0,scalable:true});
-  const d=desenOf(p), img=d?(IMG[d.id]||d.thumb||''):'', showImg=img&&L.w>=70;
-  const vert=L.h>=L.w*0.95, pad=2.5, gap=1.5;
-  let side, tw, th;
-  if(vert){ const s1=showImg?Math.min((L.w-2*pad-gap)/2,L.h*0.42):Math.min(L.w-2*pad,L.h*0.42);
-    side=`<div style="display:flex;gap:${gap}mm;justify-content:center;flex:none"><div class="q" style="width:${s1}mm;height:${s1}mm">${qsvg}</div>${showImg?`<img src="${img}" style="width:${s1}mm;height:${s1}mm;object-fit:contain;display:block">`:''}</div>`;
-    tw=L.w-2*pad; th=L.h-s1-3*pad; }
-  else { const avail=L.h-2*pad, s1=showImg?Math.min((avail-gap)/2,L.w*0.3):Math.min(avail,L.w*0.4);
-    side=`<div style="display:flex;flex-direction:column;gap:${gap}mm;flex:none;width:${s1}mm"><div class="q" style="width:${s1}mm;height:${s1}mm">${qsvg}</div>${showImg?`<img src="${img}" style="width:${s1}mm;height:${avail-s1-gap}mm;object-fit:contain;display:block">`:''}</div>`;
-    tw=L.w-s1-3*pad; th=avail; }
-  const fs=Math.max(2.2,Math.min(5,th/8.6,tw/14));
-  return side+`<div class="t" style="font-size:${fs}mm">
-      <div class="b" style="font-size:1.1em">${esc(o.customer)}${o.no?' · #'+esc(o.no):''}</div>
-      <div class="b" style="font-size:1.25em">${p?'Desen '+esc(p):''}</div>
-      <div class="b"><span class="sw" style="background:${c.hex}"></span>${esc(c.name)}</div>
-      <div class="mk">${f1(r.m)} m · ${f1(r.kg)} kg</div>
-      <div class="b" style="font-size:1.35em">Top ${onoOf(r)} / ${orderQty(o)} <span style="font-size:.62em;font-weight:700">(renk ${r.n}/${c.qty||'?'})</span></div>
-      <div class="sn" style="font-size:1.15em">No ${r.id}</div>
-      <div style="font-size:.85em">${fmtD(r.date)}</div>
-    </div>`;
+  const d=desenOf(p), img=d?(IMG[d.id]||d.thumb||''):'';
+  const W=L.w, H=L.h, pad=3, gap=1.5, iw=W-2*pad;
+  const hh=Math.max(5,H*0.07), hi=H*0.33, qs=Math.min(H*0.19,iw*0.42), ht=H-2*pad-hh-hi-qs-3*gap;
+  const unit=ht/6.6, fs=Math.max(1.8,Math.min(unit*0.56,W*0.06));
+  const row=(k,v,big)=>`<tr style="height:${unit*(big?1.6:1)}mm"><th>${k}</th><td${big?` style="font-size:2.1em"`:''}>${v}</td></tr>`;
+  return `<div class="lh" style="height:${hh}mm;font-size:${Math.min(hh*0.5,W*0.055)}mm"><b>${esc(o.customer)}${o.no?' · #'+esc(o.no):''}</b><span>${fmtD(r.date)}</span></div>
+    <div class="li" style="height:${hi}mm">${img?`<img src="${img}">`:`<div class="nd" style="font-size:${Math.min(hi*0.25,W*0.12)}mm">${p?'Desen '+esc(p):'—'}</div>`}</div>
+    <table class="lt" style="height:${ht}mm;font-size:${fs}mm">
+      ${row('Top No',onoOf(r),true)}${row('Desen',esc(p||'—'))}${row('Renk',`<span class="sw" style="background:${c.hex}"></span>${esc(c.name)}`)}
+      ${row('Metre',f1(r.m)+' m')}${row('Kg',f1(r.kg)+' kg')}${row('Seri No',`<span class="sn">${r.id}</span>`)}
+    </table>
+    <div class="lq" style="height:${qs}mm"><div class="q" style="width:${qs}mm;height:${qs}mm">${qsvg}</div><div class="sn" style="font-size:${Math.min(qs*0.28,(iw-qs)*0.13)}mm">${r.id}</div></div>`;
 }
 function printRolls(list){
-  const L=labelSize(), vert=L.h>=L.w*0.95;
+  const L=labelSize();
   $('pageStyle').textContent=L.a4?'@page{size:A4;margin:10mm}':`@page{size:${L.w}mm ${L.h}mm;margin:0}`;
-  $('printArea').innerHTML=list.map(r=>`<div class="plabel ${vert?'v':'h'}${L.a4?' a4':''}" style="width:${L.w}mm;height:${L.h}mm">${labelHTML(r,L)}</div>`).join('');
+  $('printArea').innerHTML=list.map(r=>`<div class="plabel${L.a4?' a4':''}" style="width:${L.w}mm;height:${L.h}mm">${labelHTML(r,L)}</div>`).join('');
   setTimeout(()=>window.print(),150);
 }
 function testLabel(){
@@ -829,7 +889,7 @@ async function saveOrder(){
     if(lost.length) return note('Bu satırların topları var, adet 0 yapılamaz:\n'+lost.map(c=>cLabel(old,c)).join('\n')); }
   const o={...(old||{id:uid(),ts:Date.now()}),customer,no,date,colors};
   DB.write([['put','orders',o]]); closeSheet('orderSheet'); toast(old?'Sipariş güncellendi ✓':'Sipariş eklendi ✓');
-  if(!old){ U={cu:o.customer,o:o.id,cid:''}; saveSel(); renderUretim(); }
+  if(!old){ U={cu:o.customer,o:o.id,cid:''}; renderUretim(); }
 }
 function closeSheet(id){ $(id).classList.remove('open'); }
 
