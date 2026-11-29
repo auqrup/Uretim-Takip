@@ -95,6 +95,12 @@ label.f{display:block;font-size:13px;color:var(--mute);margin:12px 2px 6px;font-
 @keyframes okIn{from{opacity:0}}@keyframes okPop{from{transform:scale(.6);opacity:0}}@keyframes okDraw{to{stroke-dashoffset:0}}@keyframes okBar{from{width:100%}to{width:0}}
 #uPend .roll.flash{animation:flash 1.6s ease-out}
 @keyframes flash{0%,40%{background:#c9f0d8}100%{background:transparent}}
+/* Yükleme */
+.ybar{position:sticky;top:0;z-index:5;background:var(--ship);color:#fff;font-weight:900;font-size:17px;border-radius:14px;padding:12px 14px;margin-bottom:10px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+.ybar small{display:block;font-weight:600;font-size:12.5px;opacity:.9}
+.yprog{font-size:16px;font-weight:700;color:var(--brand)}.yprog b{font-size:22px;font-weight:900}
+.yprog .kal{color:var(--warn)}.yprog .tot{margin-top:6px}
+.ypbar{height:10px;background:#e8ecec;border-radius:6px;overflow:hidden;margin-top:8px}.ypbar i{display:block;height:100%;background:var(--ship)}
 .cuh{display:flex;justify-content:space-between;gap:8px;margin:14px 2px 4px;font-weight:800;color:var(--brand)}.cuh span{font-size:13px;color:var(--mute)}
 .pos{flex:none;width:26px;height:26px;border-radius:50%;background:#e9f1f1;color:var(--brand);font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center}
 /* Desen fotoğrafı + sipariş tablosu */
@@ -304,20 +310,30 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
 
   <!-- YÜKLEME -->
   <section class="page" id="p-yukle">
-    <div class="card">
-      <label class="f" style="margin-top:0">Yüklenen sipariş</label>
-      <select id="sOrder"></select>
-      <button class="btn" id="camBtn" onclick="toggleCam()">📷 Kamerayı aç</button>
-      <video id="cam" playsinline muted></video>
-      <div class="sres" id="sRes"></div>
-      <label class="f">Top seri no (elle yazın veya Bluetooth okuyucu)</label>
-      <input id="sManual" inputmode="numeric" autocomplete="off" placeholder="000000">
-      <div class="tot" id="sCnt"></div>
+    <div class="card" id="ySetup">
+      <label class="f" style="margin-top:0">1 · Müşteri</label>
+      <select id="yCust"></select>
+      <div id="yOrdWrap"><label class="f">2 · Sipariş</label><select id="yOrder"></select></div>
+      <p class="small" id="yInfo" style="margin:10px 2px 0"></p>
+      <button class="btn big" id="yStart" onclick="startLoad()">▶ Yüklemeyi başlat</button>
     </div>
-    <h2>Bu yüklemede okutulanlar (<span id="sN">0</span>)</h2>
-    <div class="card" id="sList"></div>
-    <button class="btn" onclick="finishLoad()">✅ Yüklemeyi bitir · Sevkiyat oluştur</button>
-    <button class="btn sec sm" onclick="clearSession()">Okutmaları temizle</button>
+    <div id="yActive" style="display:none">
+      <div class="ybar" id="yBar"></div>
+      <div class="card">
+        <div class="yprog" id="yProg"></div>
+        <button class="btn" id="camBtn" onclick="toggleCam()">📷 Kamerayı aç</button>
+        <video id="cam" playsinline muted></video>
+        <div class="sres" id="sRes"></div>
+        <label class="f">Top seri no (elle yazın veya Bluetooth okuyucu)</label>
+        <input id="sManual" inputmode="numeric" autocomplete="off" placeholder="000000">
+      </div>
+      <h2>Okutulanlar (<span id="sN">0</span>)</h2>
+      <div class="card" id="sList"></div>
+      <button class="btn sec" id="yRemBtn" onclick="toggleRemain()">📋 Kalan toplar</button>
+      <div class="card" id="yRem" style="display:none"></div>
+      <button class="btn" onclick="finishLoad()">✅ Yüklemeyi bitir · Sevkiyat oluştur</button>
+      <button class="btn sec sm" onclick="cancelLoad()">✕ Yüklemeyi iptal et</button>
+    </div>
     <h2>Sevkiyatlar (çeki listeleri)</h2>
     <div class="card" id="shipList"></div>
   </section>
@@ -344,10 +360,10 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
 
 <nav class="tabbar" id="tabbar">
   <button data-p="uretim" class="on"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="9" cy="12" r="2"/><path d="M9 6h10v12H9"/></svg><span>Üretim</span></button>
-  <button data-p="orders"><svg viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"/></svg><span>Siparişler</span></button>
   <button data-p="yukle"><svg viewBox="0 0 24 24"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8"/></svg><span>Yükleme</span></button>
-  <button data-p="hist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Geçmiş</span></button>
   <button data-p="rep"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Rapor</span></button>
+  <button data-p="hist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Geçmiş</span></button>
+  <button data-p="orders"><svg viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"/></svg><span>Siparişler</span></button>
 </nav>
 
 <!-- Sipariş ekle / düzenle -->
@@ -543,9 +559,11 @@ const pct=(a,b)=>b?Math.round(a/b*100):0;
 // Sipariş → toplar dizini (her değişiklikte yenilenir; tüm topları tekrar tekrar taramamak için)
 let RIX=null;
 const rix=()=>{ if(!RIX){ RIX=new Map(); S.rolls.forEach(r=>{ let l=RIX.get(r.orderId); if(!l) RIX.set(r.orderId,l=[]); l.push(r); }); } return RIX; };
+// Etiketi basılmamış top müşteri için yok sayılır (üretim alanında). Sadece etiketi basılmış toplar sayılır.
+const isReady=r=>!!(r.printTs||r.loadTs||r.parti);
 const rollsOf=(oid,cid)=>{ const l=rix().get(oid)||[]; return cid?l.filter(r=>r.colorId===cid):l; };
 function calcColor(oid,cid){
-  const o=orderById(oid), c=colorOf(o,cid), rs=rollsOf(oid,cid), q=c?c.qty:0;
+  const o=orderById(oid), c=colorOf(o,cid), rs=rollsOf(oid,cid).filter(isReady), q=c?c.qty:0;
   let m=0,kg=0,s=0,sm=0,skg=0; rs.forEach(r=>{ m+=r.m||0; kg+=r.kg||0; if(r.loadTs){ s++; sm+=r.m||0; skg+=r.kg||0; } });
   const r=rs.length; return {q,r,s,dep:r-s,kal:Math.max(0,q-r),fz:Math.max(0,r-q),m,kg,sm,skg};
 }
@@ -568,7 +586,7 @@ let page='uretim';
 function go(p){ if(p!=='yukle') stopCam(); page=p;
   document.querySelectorAll('section.page').forEach(s=>s.classList.toggle('on',s.id==='p-'+p));
   document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
-  window.scrollTo(0,0); renderAll(); if(p==='yukle') setTimeout(()=>$('sManual').focus(),60); }
+  window.scrollTo(0,0); renderAll(); if(p==='yukle'&&LD) setTimeout(()=>$('sManual').focus(),60); }
 document.querySelectorAll('#tabbar button').forEach(b=>b.onclick=()=>go(b.dataset.p));
 
 /* ================= ÜRETİM: TOP GİRİŞİ =================
@@ -594,8 +612,8 @@ function renderUretim(){
   const c=o&&colorOf(o,U.cid);
   $('uPick').innerHTML=c?(()=>{ const x=calcColor(o.id,c.id); return `${thumbHTML(prodOf(o,c),56,false)}<span class="pk-t"><b>${esc(prodOf(o,c)||'—')}</b><span><span class="dot" style="background:${c.hex};width:13px;height:13px"></span> ${esc(c.name)} · ${x.r}/${x.q}</span></span><span class="pk-c">▾</span>`; })()
     :`<span class="thumb none" style="width:56px;height:56px">🧵</span><span class="pk-t"><b>Desen ve renk seçin</b><span>Fotoğraflardan seçin</span></span><span class="pk-c">▾</span>`;
-  if(c){ const x=calcColor(o.id,c.id); $('uSum').style.display='block';
-    $('uSum').innerHTML=`Sıradaki: <b>Top ${nextOno(o.id)} / ${orderQty(o)}</b> · bu renkte ${nextN(o.id,c.id)}. top<small>Bu renkte üretilen: ${x.r} top · ${f1(x.m)} m · ${f1(x.kg)} kg${x.kal?` · Kalan ${x.kal} top`:x.fz?` · Fazla +${x.fz}`:' · Tamamlandı ✓'}</small>`; }
+  if(c){ const x=calcColor(o.id,c.id), pe=rollsOf(o.id,c.id).filter(r=>!isReady(r)).length; $('uSum').style.display='block';
+    $('uSum').innerHTML=`Sıradaki: <b>Top ${nextOno(o.id)} / ${orderQty(o)}</b> · bu renkte ${nextN(o.id,c.id)}. top<small>Bu renkte üretilen (etiketli): ${x.r} top · ${f1(x.m)} m · ${f1(x.kg)} kg${pe?` · <b>+${pe} etiket bekliyor</b>`:''}${x.kal?` · Kalan ${x.kal} top`:x.fz?` · Fazla +${x.fz}`:' · Tamamlandı ✓'}</small>`; }
   else $('uSum').style.display='none';
   $('uMK').style.display=c?'grid':'none'; $('uSave').style.display=c?'block':'none'; if(c) uGmUpd(); else gmLine($('uGm'),null,'','');
   renderPending(); renderToday();
@@ -645,7 +663,8 @@ async function saveRoll(){
     const dup=rs.filter(r=>r.m===M2&&r.kg===K2&&Date.now()-r.ts<15*60000).sort((a,b)=>b.ts-a.ts)[0];
     if(dup){ warnFx(); if(!await ask(`⚠️ AYNI TOP İKİ KEZ Mİ?\n\nBu renkte ${fmtTs(dup.ts).slice(-5)}'de aynı ölçüyle bir top kaydedildi:\nTop ${onoOf(dup)} · ${f1(M2)} m · ${f1(K2)} kg\n\nBu YENİ bir top mu? (Evet = yeni top olarak kaydet)`)) return; }
     // 2) Sipariş adedi doldu mu?
-    if(x.q&&x.r>=x.q){ warnFx(); if(!await ask(`⚠️ Bu renk tamamlandı (${x.r} / ${x.q}).\n${lbl}\n\nBu top FAZLA olarak kaydedilecek (${x.r+1} / ${x.q}). Devam edilsin mi?`)) return; }
+    const allC=rs.length;
+    if(x.q&&allC>=x.q){ warnFx(); if(!await ask(`⚠️ Bu renk tamamlandı (${allC} / ${x.q}).\n${lbl}\n\nBu top FAZLA olarak kaydedilecek (${allC+1} / ${x.q}). Devam edilsin mi?`)) return; }
     // 3) Metre ağırlığı beklenen değere uyuyor mu? (±70 g/m)
     let warn=false; const g=gmCheck(o,M2,K2);
     if(g&&!g.ok){ warnFx(); if(!await ask(`⚠️ METRE AĞIRLIĞI FARKLI\n\nBeklenen: ${g.exp} g/m (±${GM_TOL})\nBu top: ${f1(M2)} m · ${f1(K2)} kg = ${g.cur} g/m\n\nMetre ve kg doğru mu?\n(Evet = ⚠ işaretiyle kaydedilir)`)) return; warn=true; }
@@ -653,7 +672,7 @@ async function saveRoll(){
     const r={id:String(ser).padStart(6,'0'),orderId:o.id,colorId:c.id,n:nextN(o.id,c.id),ono:nextOno(o.id),m:M2,kg:K2,date:today(),ts:Date.now()}; if(warn) r.warn=true;
     DB.write([['put','rolls',r],['put','meta',{...S.meta,lastSerial:ser}]]);
     $('uM').value=''; $('uKg').value=''; uGmUpd();
-    okFx(r,lbl,x.r+1,x.q);
+    okFx(r,lbl,allC+1,x.q);
   } finally{ saveRoll.busy=false; }
 }
 /* Kayıt onayı: ses + titreşim + tam ekran animasyon (Geri al ile iptal) */
@@ -724,7 +743,7 @@ function rollRow(r,{withOrder=true,actions=true,extra='',pos=0}={}){
 }
 function openToday(){ renderToday(); $('todaySheet').classList.add('open'); }
 function renderToday(){ // bugün üretilenler, müşteriye göre
-  const t=today(), all=S.rolls.filter(r=>r.date===t&&orderById(r.orderId)&&!orderById(r.orderId).archived).sort((a,b)=>b.ts-a.ts);
+  const t=today(), all=S.rolls.filter(r=>r.date===t&&isReady(r)&&orderById(r.orderId)&&!orderById(r.orderId).archived).sort((a,b)=>b.ts-a.ts);
   const sum=l=>`${l.length} top · ${f1(l.reduce((a,r)=>a+r.m,0))} m · ${f1(l.reduce((a,r)=>a+r.kg,0))} kg`;
   $('uTodayBtn').textContent='📋 Bugün üretilenler'+(all.length?` (${all.length})`:'');
   $('uTodayTot').innerHTML=all.length?`<span>${all.length} top</span><span>${f1(all.reduce((a,r)=>a+r.m,0))} m</span><span>${f1(all.reduce((a,r)=>a+r.kg,0))} kg</span>`:'';
@@ -789,7 +808,7 @@ function ring(pp,ps){ const C1=2*Math.PI*19, C2=2*Math.PI*11;
     <circle cx="24" cy="24" r="11" stroke="rgba(255,255,255,.14)"/><circle cx="24" cy="24" r="11" stroke="#7ddba6" stroke-dasharray="${C2*Math.min(ps,100)/100} ${C2}"/></g></svg>`; }
 const SHK='uretim-rapor-paylasim';
 function sharedMap(){ try{ return JSON.parse(LS.get(SHK)||'{}'); }catch(e){ return {}; } }
-const lastChange=o=>S.rolls.reduce((a,r)=>r.orderId===o.id?Math.max(a,r.ts||0,r.loadTs||0):a,0);
+const lastChange=o=>S.rolls.reduce((a,r)=>r.orderId===o.id?Math.max(a,r.printTs||0,r.loadTs||0):a,0);
 const unshared=o=>{ const t=lastChange(o); return t>0&&t>(sharedMap()[o.id]||0); };
 function oHead(o,T,toggle){
   const pp=pct(T.rc,T.q), ps=pct(Math.min(T.s,T.q),T.q), base=Math.max(T.q,T.r)||1, np=groupsOf(o).length;
@@ -963,38 +982,74 @@ function closeSheet(id){ $(id).classList.remove('open'); }
 
 
 /* ================= YÜKLEME (okutma = sevk) ================= */
-let session=[], stream=null, detector=null, scanTimer=null, lastCode='', lastAt=0, actx=null;
+/* Yükleme: müşteri → sipariş → başlat. Sadece o siparişin depodaki (etiketli, sevk edilmemiş) topları kabul edilir.
+   Devam eden yükleme telefonda saklanır (uygulama kapansa da kaybolmaz). */
+const LDK='uretim-yukleme';
+let LD=(()=>{ try{ return JSON.parse(LS.get(LDK))||null; }catch(e){ return null; } })(); // {cu, o, ids:[], ts}
+const saveLD=()=>{ if(LD) LS.set(LDK,JSON.stringify(LD)); else try{ localStorage.removeItem(LDK); }catch(e){} };
+let Y={cu:'',o:''}, remOpen=false, stream=null, detector=null, scanTimer=null, lastCode='', lastAt=0, actx=null;
+const depotRolls=oid=>rollsOf(oid).filter(r=>isReady(r)&&!r.loadTs);
 function renderYukle(){
-  const l=act(), so=$('sOrder').value;
-  $('sOrder').innerHTML=`<option value="">Tüm siparişler (kontrol yok)</option>`+l.map(o=>`<option value="${o.id}">${esc(oLabel(o))}</option>`).join('');
-  $('sOrder').value=l.find(o=>o.id===so)?so:(l.length===1?l[0].id:'');
-  renderSession();
+  if(LD&&!orderById(LD.o)){ LD=null; saveLD(); }
+  $('ySetup').style.display=LD?'none':'block'; $('yActive').style.display=LD?'block':'none';
+  if(LD) return renderSession();
+  const os=act().filter(o=>depotRolls(o.id).length);
+  const cus=[...new Set(os.map(o=>o.customer))].sort((a,b)=>a.localeCompare(b,'tr'));
+  if(!cus.includes(Y.cu)) Y.cu='';
+  const cnt=cu=>os.filter(o=>o.customer===cu).reduce((a,o)=>a+depotRolls(o.id).length,0);
+  $('yCust').innerHTML=(cus.length?`<option value="">— Müşteri seçin —</option>`:`<option value="">Depoda top yok</option>`)+cus.map(c=>`<option value="${esc(c)}">${esc(c)} (${cnt(c)} top depoda)</option>`).join(''); $('yCust').value=Y.cu;
+  const co=Y.cu?os.filter(o=>o.customer===Y.cu):[];
+  if(!co.find(o=>o.id===Y.o)) Y.o=co.length===1?co[0].id:'';
+  $('yOrdWrap').style.display=Y.cu?'block':'none';
+  $('yOrder').innerHTML=(co.length>1?`<option value="">— Sipariş seçin —</option>`:'')+co.map(o=>`<option value="${o.id}">${o.no?'#'+esc(o.no):'(no yok)'} · ${depotRolls(o.id).length} top depoda</option>`).join(''); $('yOrder').value=Y.o;
+  const o=orderById(Y.o), d=o?depotRolls(o.id):[];
+  $('yInfo').innerHTML=o?`<b>${esc(oLabel(o))}</b> · depoda ${d.length} top · ${f1(d.reduce((a,r)=>a+r.m,0))} m · ${f1(d.reduce((a,r)=>a+r.kg,0))} kg`:'';
+  $('yStart').style.display=o?'block':'none';
 }
+$('yCust').onchange=e=>{ Y={cu:e.target.value,o:''}; renderYukle(); };
+$('yOrder').onchange=e=>{ Y.o=e.target.value; renderYukle(); };
+function startLoad(){ const o=orderById(Y.o); if(!o) return toast('Sipariş seçin');
+  LD={cu:o.customer,o:o.id,ids:[],ts:Date.now()}; saveLD(); remOpen=false; $('sRes').className='sres'; renderYukle(); setTimeout(()=>$('sManual').focus(),60); }
+async function cancelLoad(){ if(!LD) return;
+  if(!await ask(`Yükleme iptal edilsin mi?${LD.ids.length?`\n${LD.ids.length} okutma silinir (toplar depoda kalır).`:''}`)) return;
+  LD=null; saveLD(); stopCam(); $('sRes').className='sres'; renderYukle(); }
+function toggleRemain(){ remOpen=!remOpen; renderSession(); }
 function beep(ok){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(), g=actx.createGain();
   o.frequency.value=ok?1050:220; o.type=ok?'sine':'square'; g.gain.value=.15; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+(ok?.12:.45)); }catch(e){}
   try{ navigator.vibrate&&navigator.vibrate(ok?60:[200,80,200]); }catch(e){} }
 function showRes(kind,title,sub){ const r=$('sRes'); r.className='sres '+kind; r.innerHTML=esc(title)+(sub?`<small>${esc(sub)}</small>`:''); }
 function handleCode(raw){
+  if(!LD) return;
   let code=String(raw||'').replace(/\D/g,''); if(!code) return; code=code.padStart(6,'0');
   const now=Date.now(); if(code===lastCode&&now-lastAt<2500) return; lastCode=code; lastAt=now;
   const r=S.rolls.find(x=>x.id===code);
   if(!r){ beep(false); return showRes('bad','❌ Bilinmeyen top: '+code,'Bu numara sistemde yok (silinmiş olabilir).'); }
   const o=orderById(r.orderId), c=colorOf(o,r.colorId)||{name:'?'}, info=`${o?oLabel(o):'?'} · ${o?cLabel(o,c):c.name} · Top ${onoOf(r)} · ${f1(r.m)} m · ${f1(r.kg)} kg`;
-  if(session.includes(code)){ beep(false); return showRes('warn','⚠️ Bu top az önce okutuldu',info); }
+  if(!o||o.customer!==LD.cu){ beep(false); return showRes('bad','❌ BAŞKA MÜŞTERİ!',`Bu top ${o?o.customer+(o.no?' #'+o.no:''):'?'} müşterisine ait. Yüklemeyin!`); }
+  if(r.orderId!==LD.o){ beep(false); return showRes('bad',`❌ BAŞKA SİPARİŞ! (${o.no?'#'+o.no:'?'})`,'Bu top aynı müşterinin başka siparişine ait. Yüklemeyin!'); }
+  if(LD.ids.includes(code)){ beep(false); return showRes('warn','⚠️ Bu top zaten okutuldu',info); }
   if(r.loadTs){ beep(false); return showRes('warn','⚠️ Bu top daha önce sevk edildi',info+' · '+fmtTs(r.loadTs)); }
-  const so=$('sOrder').value; if(so&&r.orderId!==so){ beep(false); return showRes('bad','❌ Başka siparişin topu!',info); }
-  session.push(code); beep(true); showRes('ok','✅ Okundu ('+session.length+')',info); renderSession();
+  if(!isReady(r)){ beep(false); return showRes('bad','❌ Etiketi basılmamış top',info); }
+  LD.ids.push(code); saveLD(); beep(true); showRes('ok','✅ Okundu ('+LD.ids.length+')',info); renderSession();
 }
 function renderSession(){
-  $('sN').textContent=session.length;
-  const rs=session.map(id=>S.rolls.find(x=>x.id===id)).filter(Boolean);
-  const m=rs.reduce((a,r)=>a+(r.m||0),0), kg=rs.reduce((a,r)=>a+(r.kg||0),0);
-  $('sCnt').innerHTML=rs.length?`<span>${rs.length} top</span><span>${f1(m)} m</span><span>${f1(kg)} kg</span>`:'';
-  $('sList').innerHTML=rs.length?rs.slice().reverse().map(r=>rollRow(r,{actions:false,extra:`<button class="ib del" onclick="unscan('${r.id}')" aria-label="çıkar">✕</button>`})).join('')
+  if(!LD) return; const o=orderById(LD.o); if(!o) return;
+  $('yBar').innerHTML=`🚚 ${esc(o.customer)}${o.no?' · #'+esc(o.no):''} yükleniyor<small>Sadece bu siparişin topları kabul edilir · başlangıç ${fmtTs(LD.ts)}</small>`;
+  const rs=LD.ids.map(id=>S.rolls.find(x=>x.id===id)).filter(r=>r&&!r.loadTs&&r.orderId===LD.o);
+  if(rs.length!==LD.ids.length){ LD.ids=rs.map(r=>r.id); saveLD(); }
+  const all=depotRolls(LD.o), rem=all.filter(r=>!LD.ids.includes(r.id)).sort((a,b)=>onoOf(a)-onoOf(b));
+  const m=rs.reduce((a,r)=>a+(r.m||0),0), kg=rs.reduce((a,r)=>a+(r.kg||0),0), tot=all.length||1;
+  $('yProg').innerHTML=`<b>${rs.length} / ${all.length}</b> top yüklendi · <b class="kal">${rem.length}</b> kaldı
+    <div class="ypbar"><i style="width:${rs.length/tot*100}%"></i></div>
+    <div class="tot"><span>${f1(m)} m</span><span>${f1(kg)} kg</span></div>`;
+  $('sN').textContent=rs.length;
+  $('sList').innerHTML=rs.length?rs.slice().reverse().map(r=>rollRow(r,{withOrder:false,actions:false,extra:`<button class="ib del" onclick="unscan('${r.id}')" aria-label="çıkar">✕</button>`})).join('')
     :`<p class="small" style="margin:0">Henüz okutma yok</p>`;
+  $('yRemBtn').textContent=(remOpen?'▾ ':'📋 ')+`Kalan toplar (${rem.length})`;
+  $('yRem').style.display=remOpen?'block':'none';
+  if(remOpen) $('yRem').innerHTML=rem.length?rem.map(r=>rollRow(r,{withOrder:false,actions:false})).join(''):`<p class="small" style="margin:0">✅ Depoda kalan top yok</p>`;
 }
-function unscan(id){ session=session.filter(x=>x!==id); renderSession(); }
-async function clearSession(){ if(session.length&&!await ask('Bu yüklemedeki '+session.length+' okutma temizlensin mi?')) return; session=[]; $('sRes').className='sres'; renderSession(); }
+function unscan(id){ if(!LD) return; LD.ids=LD.ids.filter(x=>x!==id); saveLD(); renderSession(); }
 $('sManual').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); handleCode(e.target.value); e.target.value=''; } });
 async function toggleCam(){ if(stream) return stopCam();
   if(!('BarcodeDetector' in window)) return note('Bu tarayıcı kamerayla barkod okumayı desteklemiyor. Android’de Chrome kullanın veya seri no’yu elle yazın.');
@@ -1012,7 +1067,7 @@ function renderHist(){
   ho.innerHTML=`<option value="">Tüm siparişler</option>`+l.map(o=>`<option value="${o.id}">${esc(oLabel(o))}</option>`).join('');
   ho.value=l.find(o=>o.id===po)?po:'';
   const live=new Set(l.map(o=>o.id)), st=$('hState').value;
-  const all=S.rolls.filter(r=>live.has(r.orderId)&&(!ho.value||r.orderId===ho.value)&&(!st||(st==='S')===!!r.loadTs)).sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts);
+  const all=S.rolls.filter(r=>isReady(r)&&live.has(r.orderId)&&(!ho.value||r.orderId===ho.value)&&(!st||(st==='S')===!!r.loadTs)).sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts);
   if(!all.length){ $('histList').innerHTML=`<div class="card empty">Henüz top yok</div>`; return; }
   const MAX=400, list=all.slice(0,MAX);
   const days=[...new Set(list.map(r=>r.date))];
@@ -1039,7 +1094,7 @@ $('shareBtn').onclick=()=>{ if(rOrder) shareOrders([rOrder]); };
 function drawReport(o){
   const W=1080,P=56,tw=W-2*P, FONT='system-ui,-apple-system,"Segoe UI",Roboto,Tahoma,sans-serif';
   const T=calcOrder(o), G=groupsOf(o);
-  const rolls=S.rolls.filter(r=>r.orderId===o.id).sort((a,b)=>onoOf(a)-onoOf(b)||a.ts-b.ts);
+  const rolls=S.rolls.filter(r=>r.orderId===o.id&&isReady(r)).sort((a,b)=>onoOf(a)-onoOf(b)||a.ts-b.ts);
   const cv=document.createElement('canvas'); cv.width=W; cv.height=1300+o.colors.length*96+G.length*70+rolls.length*48+200; const x=cv.getContext('2d');
   const font=(s,w=400)=>x.font=`${w} ${s}px ${FONT}`;
   const fit=(s,max)=>{ s=String(s); if(x.measureText(s).width<=max) return s; while(s.length&&x.measureText(s+'…').width>max) s=s.slice(0,-1); return s+'…'; };
@@ -1185,21 +1240,21 @@ const fileBase=sh=>('Ceki-Listesi-'+svkNo(sh.no)+'-'+sh.customer).replace(/[^\p{
 
 /* ---- Yükleme bitirme: sevkiyat oluştur ---- */
 async function finishLoad(){
-  if(!session.length) return toast('Önce top okutun');
-  const rs=session.map(id=>S.rolls.find(x=>x.id===id)).filter(Boolean);
-  const custs=[...new Set(rs.map(r=>{ const o=orderById(r.orderId); return o?o.customer:'?'; }))];
-  if(custs.length>1) return note('Bu yüklemede birden fazla müşterinin topu var:\n'+custs.join(', ')+'\n\nBir sevkiyat tek müşteri için olmalı. Fazla topları ✕ ile çıkarın.');
-  $('shSum').innerHTML=`<b>${esc(custs[0])}</b> · ${svkNo(nextSevk())}<br>${rs.length} top · ${f1(rs.reduce((a,r)=>a+r.m,0))} m · ${f1(rs.reduce((a,r)=>a+r.kg,0))} kg`;
+  if(!LD||!LD.ids.length) return toast('Önce top okutun');
+  const o=orderById(LD.o), rs=LD.ids.map(id=>S.rolls.find(x=>x.id===id)).filter(Boolean), rem=depotRolls(LD.o).filter(r=>!LD.ids.includes(r.id));
+  if(rem.length){ warnFx(); if(!await ask(`⚠️ EKSİK YÜKLEME Mİ?\n\n${rem.length} top depoda kaldı (okutulmadı).\n\nYine de bu ${rs.length} top ile sevkiyat oluşturulsun mu?`)) return; }
+  $('shSum').innerHTML=`<b>${esc(o.customer)}</b>${o.no?' · #'+esc(o.no):''} · ${svkNo(nextSevk())}<br>${rs.length} top · ${f1(rs.reduce((a,r)=>a+r.m,0))} m · ${f1(rs.reduce((a,r)=>a+r.kg,0))} kg`;
   $('shPlate').value=''; $('shNote').value='';
   $('shForm').style.display='block'; $('shDone').style.display='none'; $('shipSheet').classList.add('open');
 }
 function saveShip(){
-  const rs=session.map(id=>S.rolls.find(x=>x.id===id)).filter(Boolean); if(!rs.length) return closeSheet('shipSheet');
-  const o0=orderById(rs[0].orderId), no=nextSevk(), ts=Date.now();
-  const sh={id:uid(),no,customer:o0?o0.customer:'?',orderIds:[...new Set(rs.map(r=>r.orderId))],rollIds:rs.map(r=>r.id),
+  if(!LD) return closeSheet('shipSheet');
+  const rs=LD.ids.map(id=>S.rolls.find(x=>x.id===id)).filter(r=>r&&!r.loadTs); if(!rs.length) return closeSheet('shipSheet');
+  const o0=orderById(LD.o), no=nextSevk(), ts=Date.now();
+  const sh={id:uid(),no,customer:o0?o0.customer:'?',orderIds:[LD.o],rollIds:rs.map(r=>r.id),
     plate:$('shPlate').value.trim().toLocaleUpperCase('tr'),note:$('shNote').value.trim(),date:today(),ts};
+  LD=null; saveLD(); $('sRes').className='sres'; stopCam();
   DB.write([['put','ships',sh],...rs.map(r=>['put','rolls',{...r,loadTs:ts,loadBatch:sh.id}]),['put','meta',{...S.meta,lastSevk:no}]]);
-  session=[]; $('sRes').className='sres'; stopCam(); renderSession();
   showShipDone(sh.id);
 }
 function showShipDone(id){
@@ -1388,7 +1443,7 @@ async function wipeAll(){
   }
   try{ Object.keys(localStorage).filter(k=>k.startsWith('uretim-')&&k!==SIZEK).forEach(k=>localStorage.removeItem(k)); }catch(e){}
   for(const k in IMG) delete IMG[k];
-  S=EMPTY(); RIX=null; U={}; session=[]; closed=new Set();
+  S=EMPTY(); RIX=null; U={}; LD=null; Y={cu:'',o:''}; closed=new Set();
   saveLocal(); go('uretim');
   note('✅ Her şey sıfırlandı. Uygulama sıfırdan başlıyor.');
 }
