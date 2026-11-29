@@ -214,7 +214,7 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
 .plabel .lh{display:flex;justify-content:space-between;align-items:center;gap:2mm;border-bottom:.4mm solid #000;flex:none}
 .plabel .lh b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:900}.plabel .lh span{flex:none;font-weight:700}
 .plabel .li{flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.plabel .li img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.plabel .li img{max-width:100%;max-height:100%;object-fit:contain;display:block;image-rendering:pixelated}
 .plabel .nd{font-weight:900;border:.4mm solid #000;border-radius:2mm;padding:2mm 4mm;text-align:center}
 .plabel .lb{flex:none;display:flex;align-items:stretch;justify-content:space-between}
 .plabel .lk{display:flex;flex-direction:column;border:.4mm solid #000;box-sizing:border-box}
@@ -767,12 +767,13 @@ $('uSize').value=LS.get(SIZEK)||'100x150'; if(!$('uSize').value) $('uSize').valu
 $('uSize').onchange=e=>LS.set(SIZEK,e.target.value);
 function labelSize(){ const v=$('uSize').value||'100x150'; if(v==='a4') return {w:100,h:150,a4:true}; const [w,h]=v.split('x').map(Number); return {w,h}; }
 /* Dikey etiket: üstte desen fotoğrafı, altında tablo (Top no, desen, renk, metre, kg, seri no), en altta QR */
-function labelHTML(r,L){ // üst: etiket adı · #sipariş + tarih; orta: büyük desen fotoğrafı; alt: bilgi bloğu (sol) + QR (sağ)
+function labLayout(L){ const W=L.w, H=L.h, pad=3, gap=2, iw=W-2*pad, hh=Math.max(5,H*0.065), qs=Math.min(iw*0.4,H*0.27);
+  return {W,H,pad,gap,iw,hh,qs,hi:H-2*pad-hh-qs-2*gap,bw:iw-qs-gap}; }
+function labelHTML(r,L,BW){ // üst: etiket adı · #sipariş + tarih; orta: büyük desen fotoğrafı (siyah-beyaz noktalama); alt: bilgi bloğu (sol) + QR (sağ)
   const o=orderById(r.orderId)||{customer:'?',colors:[]}, c=colorOf(o,r.colorId)||{name:'?',hex:'#fff'}, p=prodOf(o,c);
   const q=qrcode(0,'M'); q.addData(r.id); q.make(); const qsvg=q.createSvgTag({cellSize:4,margin:0,scalable:true});
-  const d=desenOf(p), img=d?(IMG[d.id]||d.thumb||''):'';
-  const W=L.w, H=L.h, pad=3, gap=2, iw=W-2*pad;
-  const hh=Math.max(5,H*0.065), qs=Math.min(iw*0.4,H*0.27), hi=H-2*pad-hh-qs-2*gap, bw=iw-qs-gap;
+  const d=desenOf(p), img=d?((BW&&BW[d.id])||IMG[d.id]||d.thumb||''):'';
+  const {W,iw,hh,qs,hi,bw}=labLayout(L);
   const r1=qs*0.5, r2=qs*0.25, fs=Math.min(r2*0.48,bw*0.085);
   const name=(o.etiket||o.customer||'')+(o.no?' · #'+o.no:'');
   return `<div class="lh" style="height:${hh}mm;font-size:${Math.min(hh*0.5,W*0.055)}mm"><b>${esc(name)}</b><span>${fmtD(r.date)}</span></div>
@@ -786,16 +787,49 @@ function labelHTML(r,L){ // üst: etiket adı · #sipariş + tarih; orta: büyü
       <div class="q" style="width:${qs}mm;height:${qs}mm">${qsvg}</div>
     </div>`;
 }
-function printRolls(list){
-  const L=labelSize();
+async function printRolls(list){
+  const L=labelSize(), lay=labLayout(L), BW={};
+  const ds=[...new Map(list.map(r=>{ const o=orderById(r.orderId), c=o&&colorOf(o,r.colorId), d=c&&desenOf(prodOf(o,c)); return [d&&d.id,d]; }).filter(x=>x[1])).values()];
+  if(ds.length) toast('Etiket hazırlanıyor…');
+  for(const d of ds){ try{ BW[d.id]=await bwImage(d,lay.iw,lay.hi); }catch(e){ console.error(e); } }
   $('pageStyle').textContent=L.a4?'@page{size:A4;margin:10mm}':`@page{size:${L.w}mm ${L.h}mm;margin:0}`;
-  $('printArea').innerHTML=list.map(r=>`<div class="plabel${L.a4?' a4':''}" style="width:${L.w}mm;height:${L.h}mm">${labelHTML(r,L)}</div>`).join('');
+  $('printArea').innerHTML=list.map(r=>`<div class="plabel${L.a4?' a4':''}" style="width:${L.w}mm;height:${L.h}mm">${labelHTML(r,L,BW)}</div>`).join('');
   setTimeout(()=>window.print(),150);
 }
-function testLabel(){
+/* Termal yazıcı için desen fotoğrafı: büyük fotoğraf → gri → kadife dokusunu hafif yumuşat → otomatik kontrast → yazıcı çözünürlüğünde
+   (203 dpi ≈ 8 nokta/mm) Floyd–Steinberg noktalama. Renkli asıl fotoğraf değişmez; sonuç bu oturumda önbellekte tutulur. */
+const BWC={};
+const loadImage=src=>new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=src; });
+async function fullImg(d){ let s=IMG[d.id]||LS.get(imgLS(d.id));
+  if(!s&&window.Cloud&&window.Cloud.getImg){ try{ s=await window.Cloud.getImg(d.id); if(s) IMG[d.id]=s; }catch(e){} }
+  return s||d.thumb; }
+async function bwImage(d,wmm,hmm){
+  const src=await fullImg(d); if(!src) return '';
+  const key=d.id+'|'+d.ts+'|'+Math.round(wmm)+'x'+Math.round(hmm)+'|'+src.length; if(BWC[key]) return BWC[key];
+  const im=await loadImage(src), DPM=8, k=Math.min(wmm*DPM/im.width,hmm*DPM/im.height);
+  const w=Math.max(1,Math.round(im.width*k)), h=Math.max(1,Math.round(im.height*k));
+  const cv=document.createElement('canvas'); cv.width=w; cv.height=h; const x=cv.getContext('2d');
+  x.fillStyle='#fff'; x.fillRect(0,0,w,h); x.imageSmoothingQuality='high'; x.drawImage(im,0,0,w,h);
+  const id=x.getImageData(0,0,w,h), p=id.data, n=w*h; let g=new Float32Array(n);
+  for(let i=0;i<n;i++) g[i]=0.299*p[i*4]+0.587*p[i*4+1]+0.114*p[i*4+2];
+  // 3x3 yumuşatma (kadife grenini bastırır)
+  const s=new Float32Array(n);
+  for(let y=0;y<h;y++) for(let xx=0;xx<w;xx++){ let t=0,c=0; for(let dy=-1;dy<=1;dy++){ const yy=y+dy; if(yy<0||yy>=h) continue; for(let dx=-1;dx<=1;dx++){ const xz=xx+dx; if(xz<0||xz>=w) continue; t+=g[yy*w+xz]; c++; } } s[y*w+xx]=t/c; }
+  // hafif keskinleştirme + otomatik kontrast (%1 – %99)
+  for(let i=0;i<n;i++) g[i]=s[i]+0.5*(g[i]-s[i]);
+  const hist=new Uint32Array(256); for(let i=0;i<n;i++) hist[Math.max(0,Math.min(255,g[i]|0))]++;
+  let lo=0,hi=255,acc=0; for(;lo<255;lo++){ acc+=hist[lo]; if(acc>n*0.01) break; } acc=0; for(;hi>0;hi--){ acc+=hist[hi]; if(acc>n*0.01) break; }
+  const sc=hi>lo?255/(hi-lo):1; for(let i=0;i<n;i++) g[i]=Math.max(0,Math.min(255,(g[i]-lo)*sc));
+  // Floyd–Steinberg
+  for(let y=0;y<h;y++) for(let xx=0;xx<w;xx++){ const i=y*w+xx, o=g[i], v=o<128?0:255, e=o-v; g[i]=v;
+    if(xx+1<w) g[i+1]+=e*7/16; if(y+1<h){ if(xx>0) g[i+w-1]+=e*3/16; g[i+w]+=e*5/16; if(xx+1<w) g[i+w+1]+=e/16; } }
+  for(let i=0;i<n;i++){ const v=g[i]; p[i*4]=p[i*4+1]=p[i*4+2]=v; p[i*4+3]=255; }
+  x.putImageData(id,0,0); return BWC[key]=cv.toDataURL('image/png');
+}
+async function testLabel(){
   const o=orderById(U.o)||act()[0], c=o&&(colorOf(o,U.cid)||o.colors[0]);
   const r={id:'000000',orderId:o?o.id:'',colorId:c?c.id:'',n:1,ono:1,m:123.45,kg:32.1,date:today(),ts:Date.now()};
-  if(!o){ S.orders.push({id:'__t',customer:'Deneme Müşteri',etiket:'DENEME',gm:1000,no:'001',colors:[{id:'__c',name:'Özbek bordo',hex:'#5e1a1d',qty:20,prod:'4021'}]}); r.orderId='__t'; r.colorId='__c'; printRolls([r]); S.orders=S.orders.filter(x=>x.id!=='__t'); return; }
+  if(!o){ S.orders.push({id:'__t',customer:'Deneme Müşteri',etiket:'DENEME',gm:1000,no:'001',colors:[{id:'__c',name:'Özbek bordo',hex:'#5e1a1d',qty:20,prod:'4021'}]}); r.orderId='__t'; r.colorId='__c'; await printRolls([r]); S.orders=S.orders.filter(x=>x.id!=='__t'); return; }
   printRolls([r]);
 }
 
