@@ -210,11 +210,13 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
 .plabel .li{flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .plabel .li img{max-width:100%;max-height:100%;object-fit:contain;display:block}
 .plabel .nd{font-weight:900;border:.4mm solid #000;border-radius:2mm;padding:2mm 4mm;text-align:center}
-.plabel .lt{width:100%;border-collapse:collapse;table-layout:fixed;flex:none}
-.plabel .lt th,.plabel .lt td{border:.3mm solid #000;padding:0 1.5mm;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.05}
-.plabel .lt th{width:34%;font-weight:700;background:#eee}.plabel .lt td{font-weight:900}
-.plabel .lb{flex:none;display:flex;align-items:center;justify-content:space-between}
-.plabel .lb .li{border:.3mm solid #000;border-radius:1.5mm}
+.plabel .lb{flex:none;display:flex;align-items:stretch;justify-content:space-between}
+.plabel .lk{display:flex;flex-direction:column;border:.4mm solid #000;box-sizing:border-box}
+.plabel .lk>div{box-sizing:border-box;padding:0 2mm;display:flex;align-items:center;white-space:nowrap;overflow:hidden}
+.plabel .lk>div+div{border-top:.3mm solid #000}
+.plabel .k1{flex-direction:column;align-items:flex-start!important;justify-content:center;line-height:1}
+.plabel .k1 b{font-weight:900;line-height:.95}.plabel .k1 .sn{margin-top:.6mm}
+.plabel .k2{font-weight:700}.plabel .k2 b{font-weight:900}
 .plabel .q svg{width:100%;height:100%;display:block}
 .plabel .sn{font-family:'Courier New',monospace;font-weight:900}
 .plabel .sw{display:inline-block;width:.85em;height:.85em;border-radius:50%;border:.3mm solid #000;vertical-align:-.08em;margin-right:1mm}
@@ -681,7 +683,7 @@ const pendingRolls=()=>S.rolls.filter(r=>!r.printTs&&!r.parti&&r.ts>0&&orderById
 function renderPending(){
   const l=pendingRolls(); $('uPendN').textContent=l.length; $('uPend').classList.toggle('attn',l.length>0);
   $('uPend').innerHTML=l.length?`<div class="tot" style="margin:0 0 6px"><span>${l.length} top</span><span>${f1(l.reduce((a,r)=>a+r.m,0))} m</span><span>${f1(l.reduce((a,r)=>a+r.kg,0))} kg</span></div>`+
-      l.map((r,i)=>pendRow(r,i+1)).join('')+`<button class="btn" onclick="printPending()">🖨 ${l.length} etiketi yazdır</button>`
+      l.slice().reverse().map((r,i)=>pendRow(r,l.length-i)).join('')+`<button class="btn" onclick="printPending()">🖨 ${l.length} etiketi yazdır</button>`
     :`<p class="small" style="margin:0">Etiket bekleyen top yok</p>`;
 }
 function pendRow(r,i){ // sıra no · Top no · bilgi · QR · düzelt/yazdır
@@ -746,21 +748,24 @@ $('uSize').value=LS.get(SIZEK)||'100x150'; if(!$('uSize').value) $('uSize').valu
 $('uSize').onchange=e=>LS.set(SIZEK,e.target.value);
 function labelSize(){ const v=$('uSize').value||'100x150'; if(v==='a4') return {w:100,h:150,a4:true}; const [w,h]=v.split('x').map(Number); return {w,h}; }
 /* Dikey etiket: üstte desen fotoğrafı, altında tablo (Top no, desen, renk, metre, kg, seri no), en altta QR */
-function labelHTML(r,L){ // üst: etiket adı · #sipariş + tarih; orta: tablo; alt: desen fotoğrafı (sol) + QR (sağ)
+function labelHTML(r,L){ // üst: etiket adı · #sipariş + tarih; orta: büyük desen fotoğrafı; alt: bilgi bloğu (sol) + QR (sağ)
   const o=orderById(r.orderId)||{customer:'?',colors:[]}, c=colorOf(o,r.colorId)||{name:'?',hex:'#fff'}, p=prodOf(o,c);
   const q=qrcode(0,'M'); q.addData(r.id); q.make(); const qsvg=q.createSvgTag({cellSize:4,margin:0,scalable:true});
   const d=desenOf(p), img=d?(IMG[d.id]||d.thumb||''):'';
   const W=L.w, H=L.h, pad=3, gap=2, iw=W-2*pad;
-  const hh=Math.max(5,H*0.07), hb=Math.min((iw-gap*2)/2,H*0.32), ht=H-2*pad-hh-hb-2*gap;
-  const unit=ht/6.6, fs=Math.max(1.8,Math.min(unit*0.56,W*0.06));
-  const row=(k,v,big)=>`<tr style="height:${unit*(big?1.6:1)}mm"><th>${k}</th><td${big?` style="font-size:2.1em"`:''}>${v}</td></tr>`;
+  const hh=Math.max(5,H*0.065), qs=Math.min(iw*0.4,H*0.27), hi=H-2*pad-hh-qs-2*gap, bw=iw-qs-gap;
+  const r1=qs*0.5, r2=qs*0.25, fs=Math.min(r2*0.48,bw*0.085);
   const name=(o.etiket||o.customer||'')+(o.no?' · #'+o.no:'');
   return `<div class="lh" style="height:${hh}mm;font-size:${Math.min(hh*0.5,W*0.055)}mm"><b>${esc(name)}</b><span>${fmtD(r.date)}</span></div>
-    <table class="lt" style="height:${ht}mm;font-size:${fs}mm">
-      ${row('Top No',onoOf(r),true)}${row('Desen',esc(p||'—'))}${row('Renk',`<span class="sw" style="background:${c.hex}"></span>${esc(c.name)}`)}
-      ${row('Metre',f1(r.m)+' m')}${row('Kg',f1(r.kg)+' kg')}${row('Seri No',`<span class="sn">${r.id}</span>`)}
-    </table>
-    <div class="lb" style="height:${hb}mm"><div class="li" style="width:${hb}mm;height:${hb}mm">${img?`<img src="${img}">`:`<div class="nd" style="border:none;font-size:${Math.min(hb*0.18,W*0.08)}mm">${p?'Desen<br>'+esc(p):'—'}</div>`}</div><div class="q" style="width:${hb}mm;height:${hb}mm">${qsvg}</div></div>`;
+    <div class="li" style="height:${hi}mm">${img?`<img src="${img}">`:`<div class="nd" style="font-size:${Math.min(hi*0.2,W*0.12)}mm">${p?'Desen '+esc(p):'—'}</div>`}</div>
+    <div class="lb" style="height:${qs}mm">
+      <div class="lk" style="width:${bw}mm">
+        <div class="k1" style="height:${r1}mm"><b style="font-size:${r1*0.62}mm">${onoOf(r)}</b><span class="sn" style="font-size:${Math.min(r1*0.17,bw*0.075)}mm">No ${r.id}</span></div>
+        <div class="k2" style="height:${r2}mm;font-size:${fs}mm"><b>${esc(p||'—')}</b>&nbsp;·&nbsp;<span class="sw" style="background:${c.hex}"></span>${esc(c.name)}</div>
+        <div class="k2" style="height:${r2}mm;font-size:${fs}mm"><b>${f1(r.m)} m</b>&nbsp;·&nbsp;<b>${f1(r.kg)} kg</b></div>
+      </div>
+      <div class="q" style="width:${qs}mm;height:${qs}mm">${qsvg}</div>
+    </div>`;
 }
 function printRolls(list){
   const L=labelSize();
