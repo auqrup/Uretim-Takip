@@ -284,6 +284,11 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
       <p class="small" id="installHint" style="display:none;margin:10px 2px 0">📲 Uygulama olarak yüklemek için: Chrome menüsü (⋮) → <b>Uygulamayı yükle</b> / <b>Ana ekrana ekle</b>.</p>
       <button class="btn sec sm" id="logoutBtn" style="display:none">Çıkış yap</button>
     </div>
+    <!-- GEÇİCİ: deneme verilerini temizlemek için. Sonraki sürümde kaldırılacak. -->
+    <div class="card" style="border:2px dashed var(--bad)">
+      <p class="small" style="margin:0"><b style="color:var(--bad)">Geçici:</b> Deneme verilerini silip sıfırdan başlamak için.</p>
+      <button class="btn danger sm" onclick="wipeAll()">🗑 Her şeyi sıfırla</button>
+    </div>
   </section>
 
   <!-- YÜKLEME -->
@@ -1308,6 +1313,23 @@ function shareXlsx(id){
   shareFile(blob,fileBase(sh)+'.xlsx','Çeki listesi '+svkNo(sh.no),'Excel dosyası telefona indirildi (İndirilenler). WhatsApp’ta 📎 → Belge ile müşteriye gönderebilirsiniz.');
 }
 
+/* ================= GEÇİCİ: HER ŞEYİ SIFIRLA (sonraki sürümde kaldırılacak) ================= */
+async function wipeAll(){
+  const cloud=window.Cloud&&window.Cloud.on;
+  if(!await ask(`⚠️ HER ŞEY SİLİNECEK\n\n${S.orders.length} sipariş · ${S.rolls.length} top · ${S.ships.length} sevkiyat · ${S.desen.length} desen fotoğrafı\n${cloud?'Buluttan ve bu telefondan':'Bu telefondan'} kalıcı olarak silinir. Geri alınamaz.\n\nDevam edilsin mi?`)) return;
+  if(!await ask('SON ONAY\n\nTüm siparişler, toplar, sevkiyatlar, fotoğraflar ve yedekler silinecek.\nBarkod 000001\'den, sevkiyat SVK-0001\'den yeniden başlar.\n\nEmin misiniz?')) return;
+  if(cloud){
+    if(!navigator.onLine) return note('İnternet yok. Sıfırlama için internet gerekli.');
+    toast('Siliniyor…');
+    try{ await window.Cloud.wipe(); }catch(e){ console.error(e); return note('Bulut silinemedi: '+(e.message||e)); }
+  }
+  try{ Object.keys(localStorage).filter(k=>k.startsWith('uretim-')&&k!==SIZEK).forEach(k=>localStorage.removeItem(k)); }catch(e){}
+  for(const k in IMG) delete IMG[k];
+  S=EMPTY(); RIX=null; U={}; session=[]; closed=new Set();
+  saveLocal(); go('uretim');
+  note('✅ Her şey sıfırlandı. Uygulama sıfırdan başlıyor.');
+}
+
 /* ================= GENEL ================= */
 // Sadece açık olan sayfa çizilir (sayfa değişince go() yeniden çizer)
 const PAGES={uretim:[renderUretim],orders:[renderOrders,renderBk],yukle:[renderYukle,renderShips],hist:[renderHist],rep:[renderRep]};
@@ -1353,6 +1375,12 @@ if(firebaseConfig.apiKey && !localMode){
     const cache={orders:{},rolls:{},ships:{},desen:{},meta:null}, first={}, pend={};
     const clean=o=>JSON.parse(JSON.stringify(o));
     window.Cloud={on:true,ready:false,
+    async wipe(){ // GEÇİCİ: tüm Üretim Takip koleksiyonlarını sil (Astar koleksiyonlarına dokunmaz)
+      if(!uid) throw new Error('Giriş yapılmamış');
+      for(const c of ['u_orders','u_toplar','u_sevk','u_desen','u_resim','u_meta','u_moves','u_etiket']){
+        const sn=await F.getDocs(F.collection(db,'users',uid,c)); const ds=sn.docs;
+        for(let i=0;i<ds.length;i+=400){ const b=F.writeBatch(db); ds.slice(i,i+400).forEach(d=>b.delete(d.ref)); await b.commit(); } }
+    },
     async getImg(id){ if(!uid) return null; const d=await F.getDoc(F.doc(db,'users',uid,'u_resim',id)); return d.exists()?d.data().data:null; },
     write(ops){
       if(!uid) return;
