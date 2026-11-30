@@ -1834,9 +1834,9 @@ function shareXlsxDoc(D){
    yedek geri yükleme, her şeyi sıfırla. Üretim, etiket, yükleme açık.
    Şifre 4 haneli; bulutta u_meta/main.pin = {s:tuz, h:sha256} olarak durur (yedek dosyalarına yazılmaz).
    Unutulursa: Firebase konsolunda users/{uid}/u_meta/main belgesindeki "pin" alanı silinir → ilk kilitli işlemde yeni şifre istenir.
-   Doğru şifreden sonra 5 dakika açık kalır. Yanlış şifre: 1. kez 1 dakika, tekrarında 1 saat tüm uygulama kilitlenir
+   Doğru şifreden sonra 1 dakika açık kalır. Yanlış şifre: 1. kez 1 dakika, tekrarında 1 saat tüm uygulama kilitlenir
    (uygulamayı kapatıp açmak süreyi bitirmez; 24 saat yanlış girilmezse sayaç sıfırlanır). */
-const PINK='uretim-kilit', PIN_OPEN=5*60000;
+const PINK='uretim-kilit', PIN_OPEN=60000;
 let pinOkUntil=0;
 const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 function lockSt(){ try{ return JSON.parse(LS.get(PINK)||'{}'); }catch(e){ return {}; } }
@@ -1844,8 +1844,9 @@ function pinPad(title,sub){ return new Promise(res=>{
   let v=''; $('pinT').textContent=title; $('pinS').textContent=sub||''; $('pinS').className='pins';
   const dots=()=>{ $('pinD').innerHTML=[0,1,2,3].map(i=>`<i class="${i<v.length?'on':''}"></i>`).join(''); };
   dots(); $('pinSheet').classList.add('open'); if(document.activeElement) document.activeElement.blur();
-  const done=r=>{ $('pinSheet').classList.remove('open'); document.removeEventListener('keydown',kd,true); res(r); };
-  const key=k=>{ if(k==='x') return done(null); if(k==='b') v=v.slice(0,-1); else if(v.length<4) v+=k; dots(); if(v.length===4) setTimeout(()=>done(v),120); };
+  let fin=false; // 4. rakamdan sonra gelen dokunuşlar yok sayılır (hızlı yazınca ikinci pencereyi kapatmasın)
+  const done=r=>{ if(fin) return; fin=true; $('pinSheet').classList.remove('open'); document.removeEventListener('keydown',kd,true); res(r); };
+  const key=k=>{ if(fin||v.length===4) return; if(k==='x') return done(null); if(k==='b') v=v.slice(0,-1); else v+=k; dots(); if(v.length===4) setTimeout(()=>done(v),150); };
   const kd=e=>{ if(/^[0-9]$/.test(e.key)) key(e.key); else if(e.key==='Backspace') key('b'); else if(e.key==='Escape') key('x'); e.preventDefault(); e.stopPropagation(); };
   document.addEventListener('keydown',kd,true);
   $('pinK').querySelectorAll('button').forEach(b=>b.onclick=()=>key(b.dataset.k));
