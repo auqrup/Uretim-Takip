@@ -149,6 +149,24 @@ label.f{display:block;font-size:13px;color:var(--mute);margin:12px 2px 6px;font-
 .prl{max-height:46vh;overflow:auto;margin:6px 0}
 .prl label{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:15px}
 .prl label b{min-width:44px;color:#c2410c;font-size:18px}
+/* Yüklemeden geri alma */
+#rtSheet{z-index:45}
+.rtbox{border:5px solid #e07b00!important;text-align:center;animation:okPop .35s cubic-bezier(.2,1.6,.4,1)}
+.rtic{width:74px;height:74px;border-radius:50%;background:#e07b00;color:#fff;font-size:44px;font-weight:900;line-height:74px;margin:2px auto 8px}
+.rtt{font-size:24px;font-weight:900;color:#b35c00}.rtt span{color:var(--brand)}
+.rti{font-size:16px;font-weight:700;margin:8px 0;line-height:1.45}
+.rtq{font-size:17px;background:#fff3e0;border-radius:12px;padding:10px;margin:8px 0 4px}.rtq b{font-size:20px;color:#b35c00}
+.rtyes{background:#e07b00;font-size:19px;padding:16px}
+#bkFx{position:fixed;inset:0;z-index:40;background:rgba(60,30,0,.72);display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+#bkFx.open{display:flex;animation:okIn .18s ease-out}
+.bkb{border-color:#e07b00!important}.bkt{color:#b35c00!important}
+.bktruck rect,.bktruck path{fill:#dfe9ea;stroke:var(--brand);stroke-width:2.5;stroke-linejoin:round}.bkw{fill:var(--brand)}
+.bkmv{animation:bkMove 1.6s .5s cubic-bezier(.5,0,.3,1.2) forwards}
+@keyframes bkMove{0%{transform:translate(0,0)}35%{transform:translate(60px,-30px)}100%{transform:translate(168px,-6px)}}
+.bkck{opacity:0;transform-origin:224px 16px;animation:okCk .4s 2.3s ease-out forwards}.bkck circle{fill:#e07b00}.bkck text{fill:#fff;font:900 14px system-ui}
+.bkbar i{background:#e07b00!important;animation:okBar 4.5s linear forwards!important}
+#yRem .roll.flash{animation:flash2 1.8s ease-out}
+@keyframes flash2{0%,40%{background:#ffe2b8}100%{background:transparent}}
 .cuh{display:flex;justify-content:space-between;gap:8px;margin:14px 2px 4px;font-weight:800;color:var(--brand)}.cuh span{font-size:13px;color:var(--mute)}
 .pos{flex:none;width:26px;height:26px;border-radius:50%;background:#e9f1f1;color:var(--brand);font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center}
 /* Desen fotoğrafı + sipariş tablosu */
@@ -317,6 +335,8 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
           <option value="a4">A4 kâğıt (normal yazıcı ile deneme)</option>
         </select>
         <button class="btn sec sm" onclick="testLabel()">🖨 Deneme etiketi yazdır</button>
+        <label class="f">🔊 Sesler</label>
+        <select id="uSnd"><option value="all">Uyarı sesleri + Türkçe konuşma</option><option value="tones">Sadece uyarı sesleri</option></select>
         <p class="small" style="margin:10px 2px 0">Etiket, telefonun “Yazdır” penceresinden yazıcıya gider. Bluetooth etiket yazıcısı Android yazdırma hizmetini desteklemeli. Ölçek %100 olmalı.</p>
       </div>
     </div>
@@ -570,6 +590,32 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
   </div>
   <button class="okundo" onclick="okUndo()">↩ Yanlış – geri al</button>
 </div>
+<div class="sheet dlg" id="rtSheet"><div class="box rtbox">
+  <div class="rtic">↩</div>
+  <div class="rtt"><span id="rtTop"></span> ZATEN YÜKLEMEDE</div>
+  <div class="rti" id="rtInfo"></div>
+  <div class="rtq">Bu top yüklemeden çıkarılıp<br><b>DEPOYA GERİ ALINSIN MI?</b></div>
+  <button class="btn rtyes" id="rtYes">↩ Evet, depoya geri al</button>
+  <button class="btn sec" id="rtNo">Hayır, yüklemede kalsın</button>
+</div></div>
+<div id="bkFx">
+  <div class="okb bkb">
+    <svg class="oksc" viewBox="0 0 240 110" aria-hidden="true">
+      <line x1="4" y1="101" x2="236" y2="101" class="okfl"/>
+      <g class="bktruck"><rect x="6" y="52" width="70" height="40" rx="3"/><path d="M76 64 h20 l12 14 v14 h-32 z"/><circle cx="24" cy="95" r="7" class="bkw"/><circle cx="92" cy="95" r="7" class="bkw"/></g>
+      <g class="okdepo"><path d="M168 46 L200 12 L232 46" /><line x1="172" y1="46" x2="172" y2="100"/><line x1="228" y1="46" x2="228" y2="100"/><line x1="172" y1="72" x2="228" y2="72"/><line x1="172" y1="100" x2="228" y2="100"/>
+        <rect x="182" y="78" width="36" height="16" rx="3" class="okold"/><text x="200" y="40" text-anchor="middle">DEPO</text></g>
+      <g class="bkmv"><g transform="translate(14,58) scale(.62)"><rect x="12" y="0" width="66" height="36" rx="6" fill="#8e2430" stroke="#7fb7cf" stroke-width="3"/><ellipse cx="18" cy="18" rx="6" ry="15" fill="#6d1a24"/><ellipse cx="18" cy="18" rx="2" ry="5" fill="#e8dcc0"/></g></g>
+      <g class="bkck"><circle cx="224" cy="16" r="11"/><text x="224" y="21" text-anchor="middle">↩</text></g>
+    </svg>
+    <div class="okt bkt">DEPOYA GERİ ALINDI</div>
+    <div id="bkTop" class="oktop"></div>
+    <div id="bkLbl" class="oklbl"></div>
+    <div id="bkMk" class="okno"></div>
+    <div id="bkCnt" class="okcnt"></div>
+    <div class="okbar bkbar"><i></i></div>
+  </div>
+</div>
 <div id="toast"></div>
 <div id="printArea"></div>
 <script>
@@ -756,13 +802,13 @@ async function saveRoll(){
     const M2=Math.round(m*100)/100, K2=Math.round(kg*100)/100, rs=rollsOf(o.id,c.id), x=calcColor(o.id,c.id), lbl=`${prodOf(o,c)?prodOf(o,c)+' · ':''}${c.name}`;
     // 1) Aynı top iki kez mi? (aynı renk, aynı metre ve kg, son 15 dakika)
     const dup=rs.filter(r=>r.m===M2&&r.kg===K2&&Date.now()-r.ts<15*60000).sort((a,b)=>b.ts-a.ts)[0];
-    if(dup){ warnFx(); if(!await ask(`⚠️ AYNI TOP İKİ KEZ Mİ?\n\nBu renkte ${fmtTs(dup.ts).slice(-5)}'de aynı ölçüyle bir top kaydedildi:\nTop ${onoOf(dup)} · ${f1(M2)} m · ${f1(K2)} kg\n\nBu YENİ bir top mu? (Evet = yeni top olarak kaydet)`)) return; }
+    if(dup){ warnFx('Aynı top iki kez mi?'); if(!await ask(`⚠️ AYNI TOP İKİ KEZ Mİ?\n\nBu renkte ${fmtTs(dup.ts).slice(-5)}'de aynı ölçüyle bir top kaydedildi:\nTop ${onoOf(dup)} · ${f1(M2)} m · ${f1(K2)} kg\n\nBu YENİ bir top mu? (Evet = yeni top olarak kaydet)`)) return; }
     // 2) Sipariş adedi doldu mu?
     const allC=rs.length;
-    if(x.q&&allC>=x.q){ warnFx(); if(!await ask(`⚠️ Bu renk tamamlandı (${allC} / ${x.q}).\n${lbl}\n\nBu top FAZLA olarak kaydedilecek (${allC+1} / ${x.q}). Devam edilsin mi?`)) return; }
+    if(x.q&&allC>=x.q){ warnFx('Bu renk tamamlandı'); if(!await ask(`⚠️ Bu renk tamamlandı (${allC} / ${x.q}).\n${lbl}\n\nBu top FAZLA olarak kaydedilecek (${allC+1} / ${x.q}). Devam edilsin mi?`)) return; }
     // 3) Metre ağırlığı beklenen değere uyuyor mu? (±70 g/m)
     let warn=false; const g=gmCheck(o,M2,K2);
-    if(g&&!g.ok){ warnFx(); if(!await ask(`⚠️ METRE AĞIRLIĞI FARKLI\n\nBeklenen: ${g.exp} g/m (±${GM_TOL})\nBu top: ${f1(M2)} m · ${f1(K2)} kg = ${g.cur} g/m\n\nMetre ve kg doğru mu?\n(Evet = ⚠ işaretiyle kaydedilir)`)) return; warn=true; }
+    if(g&&!g.ok){ warnFx('Ağırlık farklı'); if(!await ask(`⚠️ METRE AĞIRLIĞI FARKLI\n\nBeklenen: ${g.exp} g/m (±${GM_TOL})\nBu top: ${f1(M2)} m · ${f1(K2)} kg = ${g.cur} g/m\n\nMetre ve kg doğru mu?\n(Evet = ⚠ işaretiyle kaydedilir)`)) return; warn=true; }
     const ser=nextSerial();
     const r={id:String(ser).padStart(6,'0'),orderId:o.id,colorId:c.id,n:nextN(o.id,c.id),ono:nextOno(o.id),m:M2,kg:K2,date:today(),ts:Date.now()}; if(warn) r.warn=true;
     DB.write([['put','rolls',r],['put','meta',{...S.meta,lastSerial:ser}]]);
@@ -774,12 +820,28 @@ async function saveRoll(){
 let ACX=null;
 function tone(seq){ try{ ACX=ACX||new (window.AudioContext||window.webkitAudioContext)(); const t0=ACX.currentTime;
   seq.forEach(([f,at,d,type])=>{ const o=ACX.createOscillator(), g=ACX.createGain(); o.type=type||'sine'; o.frequency.value=f;
-    g.gain.setValueAtTime(0.0001,t0+at); g.gain.exponentialRampToValueAtTime(0.35,t0+at+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t0+at+d);
+    g.gain.setValueAtTime(0.0001,t0+at); g.gain.exponentialRampToValueAtTime(0.9,t0+at+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t0+at+d);
     o.connect(g); g.connect(ACX.destination); o.start(t0+at); o.stop(t0+at+d+0.05); }); }catch(e){} }
-function warnFx(){ tone([[440,0,.18,'square'],[330,.2,.3,'square']]); try{ navigator.vibrate&&navigator.vibrate([200,80,200]); }catch(e){} }
+function warnFx(msg){ tone([[440,0,.22,'square'],[330,.24,.35,'square']]); try{ navigator.vibrate&&navigator.vibrate([200,80,200]); }catch(e){} if(msg) speak(msg,700); }
+/* Sesler: her zaman yüksek. Ayar: 'all' = uyarı sesleri + Türkçe konuşma (varsayılan), 'tones' = sadece uyarı sesleri */
+const SNDK='uretim-sesler';
+const talkOn=()=>LS.get(SNDK)!=='tones';
+let trVoice=null;
+function pickVoice(){ try{ const v=speechSynthesis.getVoices(); trVoice=v.find(x=>/^tr(-|_|$)/i.test(x.lang))||null; }catch(e){} }
+try{ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }catch(e){}
+function speak(t,delay=0){ if(!talkOn()||!('speechSynthesis' in window)) return;
+  setTimeout(()=>{ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang='tr-TR'; if(trVoice) u.voice=trVoice; u.rate=1.05; u.volume=1; speechSynthesis.speak(u); }catch(e){} },delay); }
+/* Yükleme sesleri: ok = kısa tek ton, warn = inen tonlar (turuncu), bad = güçlü siren (kırmızı) */
+function fx(kind){
+  if(kind==='ok') tone([[1175,0,.14]]);
+  else if(kind==='warn') tone([[880,0,.16,'triangle'],[660,.17,.16,'triangle'],[494,.34,.3,'triangle']]);
+  else if(kind==='back') tone([[988,0,.14],[784,.15,.14],[587,.3,.14],[440,.45,.35]]);
+  else tone([[880,0,.22,'square'],[440,.24,.22,'square'],[880,.48,.22,'square'],[440,.72,.4,'square']]);
+  try{ navigator.vibrate&&navigator.vibrate(kind==='ok'?60:kind==='bad'?[400,120,400,120,400]:[200,80,200]); }catch(e){} }
 let okT=null, okId=null;
 function okFx(r,lbl,cnt,q){
   tone([[784,0,.15],[1047,.13,.15],[1319,.26,.35]]); try{ navigator.vibrate&&navigator.vibrate([90,50,90]); }catch(e){}
+  speak('Kaydedildi, '+r.ono,650);
   okId=r.id;
   $('okTop').textContent='Top '+r.ono; $('okLbl').textContent=lbl; $('okMk').textContent=`${f1(r.m)} m · ${f1(r.kg)} kg`;
   $('okCnt').innerHTML=q?(cnt===q?'✅ Bu renk tamamlandı: '+cnt+' / '+q:cnt>q?'⚠️ Fazla: '+cnt+' / '+q:'Bu renkte '+cnt+' / '+q):'';
@@ -792,7 +854,7 @@ function okClose(){ clearTimeout(okT); const el=$('okFx'); if(!el.classList.cont
   setTimeout(()=>$('uM').focus(),50); }
 async function okUndo(){ clearTimeout(okT); $('okFx').classList.remove('open'); const r=S.rolls.find(x=>x.id===okId);
   if(r&&!r.printTs&&!r.loadTs){ const o=orderById(r.orderId), c=colorOf(o,r.colorId)||{name:'?'};
-    DB.write([...releaseSerialOps(r),['del','rolls',r.id]]); tone([[523,0,.15],[392,.15,.25]]);
+    DB.write([...releaseSerialOps(r),['del','rolls',r.id]]); tone([[523,0,.15],[392,.15,.25]]); speak('Geri alındı. Top '+onoOf(r)+' silindi');
     await dlg(`↩ TOP ${onoOf(r)} SİLİNDİ\n\n${o?prodOf(o,c)+' · ':''}${c.name}\n${f1(r.m)} m · ${f1(r.kg)} kg · No ${r.id}\n\nBu top kaydedilmedi.\nDoğru ölçülerle tekrar girin.`,false); }
   setTimeout(()=>$('uM').focus(),50); }
 /* Etiket bekleyenler: kaydedilmiş ama etiketi henüz basılmamış toplar (eski kayıtlar basılmış sayılır) */
@@ -829,7 +891,7 @@ async function saveEdit(){ const r=S.rolls.find(x=>x.id===edId); if(!r) return c
   const M2=Math.round(m*100)/100, K2=Math.round(kg*100)/100, o=orderById(r.orderId), g=gmCheck(o,M2,K2);
   if(M2===r.m&&K2===r.kg) return closeSheet('editSheet');
   const n={...r,m:M2,kg:K2,edited:true}; delete n.warn;
-  if(g&&!g.ok){ warnFx(); if(!await ask(`⚠️ METRE AĞIRLIĞI FARKLI\n\nBeklenen: ${g.exp} g/m (±${GM_TOL})\nYeni değer: ${f1(M2)} m · ${f1(K2)} kg = ${g.cur} g/m\n\nDoğru mu? (Evet = ⚠ işaretiyle kaydedilir)`)) return; n.warn=true; }
+  if(g&&!g.ok){ warnFx('Ağırlık farklı'); if(!await ask(`⚠️ METRE AĞIRLIĞI FARKLI\n\nBeklenen: ${g.exp} g/m (±${GM_TOL})\nYeni değer: ${f1(M2)} m · ${f1(K2)} kg = ${g.cur} g/m\n\nDoğru mu? (Evet = ⚠ işaretiyle kaydedilir)`)) return; n.warn=true; }
   DB.write([['put','rolls',n]]); closeSheet('editSheet'); tone([[784,0,.12],[1047,.1,.2]]); toast(`Düzeltildi ✓ Top ${onoOf(n)} · ${f1(M2)} m · ${f1(K2)} kg`); }
 /* Etiket basma akışı: her top için 2 aynı etiket (top + ambalaj). Yazdırdıktan sonra "düzgün çıktı mı?" sorulur;
    toplar ancak "Hepsi tamam" ile depoya girer (printTs). */
@@ -898,6 +960,7 @@ async function delRoll(id){
 const SIZEK='uretim-etiket-boyut';
 $('uSize').value=LS.get(SIZEK)||'100x150'; if(!$('uSize').value) $('uSize').value='100x150';
 $('uSize').onchange=e=>LS.set(SIZEK,e.target.value);
+$('uSnd').value=talkOn()?'all':'tones'; $('uSnd').onchange=e=>{ LS.set(SNDK,e.target.value); if(e.target.value==='all') speak('Sesli konuşma açık'); else fx('ok'); };
 function labelSize(){ const v=$('uSize').value||'100x150'; if(v==='a4') return {w:100,h:150,a4:true}; const [w,h]=v.split('x').map(Number); return {w,h}; }
 /* Dikey etiket: üstte desen fotoğrafı, altında tablo (Top no, desen, renk, metre, kg, seri no), en altta QR */
 function labLayout(L){ const W=L.w, H=L.h, pad=3, gap=2, iw=W-2*pad, hh=Math.max(5,H*0.065), qs=Math.min(iw*0.4,H*0.27);
@@ -1155,7 +1218,7 @@ function closeSheet(id){ $(id).classList.remove('open'); }
 const LDK='uretim-yukleme';
 let LD=(()=>{ try{ return JSON.parse(LS.get(LDK))||null; }catch(e){ return null; } })(); // {cu, o, ids:[], ts}
 const saveLD=()=>{ if(LD) LS.set(LDK,JSON.stringify(LD)); else try{ localStorage.removeItem(LDK); }catch(e){} };
-let Y={cu:'',o:''}, remOpen=false, stream=null, detector=null, scanTimer=null, lastCode='', lastAt=0, actx=null;
+let Y={cu:'',o:''}, remOpen=false, stream=null, detector=null, scanTimer=null, lastCode='', lastAt=0;
 const depotRolls=oid=>rollsOf(oid).filter(r=>isReady(r)&&!r.loadTs);
 function renderYukle(){
   if(LD&&!orderById(LD.o)){ LD=null; saveLD(); }
@@ -1182,24 +1245,45 @@ async function cancelLoad(){ if(!LD) return;
   if(!await ask(`Yükleme iptal edilsin mi?${LD.ids.length?`\n${LD.ids.length} okutma silinir (toplar depoda kalır).`:''}`)) return;
   LD=null; saveLD(); stopCam(); $('sRes').className='sres'; renderYukle(); }
 function toggleRemain(){ remOpen=!remOpen; renderSession(); }
-function beep(ok){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(), g=actx.createGain();
-  o.frequency.value=ok?1050:220; o.type=ok?'sine':'square'; g.gain.value=.15; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+(ok?.12:.45)); }catch(e){}
-  try{ navigator.vibrate&&navigator.vibrate(ok?60:[200,80,200]); }catch(e){} }
 function showRes(kind,title,sub){ const r=$('sRes'); r.className='sres '+kind; r.innerHTML=esc(title)+(sub?`<small>${esc(sub)}</small>`:''); }
+let ldBusy=false; // geri alma sorusu / animasyonu açıkken okutma beklemede
 function handleCode(raw){
-  if(!LD) return;
+  if(!LD||ldBusy) return;
   let code=String(raw||'').replace(/\D/g,''); if(!code) return; code=code.padStart(6,'0');
   const now=Date.now(); if(code===lastCode&&now-lastAt<2500) return; lastCode=code; lastAt=now;
   const r=S.rolls.find(x=>x.id===code);
-  if(!r){ beep(false); return showRes('bad','❌ Bilinmeyen top: '+code,'Bu numara sistemde yok (silinmiş olabilir).'); }
+  if(!r){ fx('bad'); speak('Bilinmeyen top',900); return showRes('bad','❌ Bilinmeyen top: '+code,'Bu numara sistemde yok (silinmiş olabilir).'); }
   const o=orderById(r.orderId), c=colorOf(o,r.colorId)||{name:'?'}, info=`${o?oLabel(o):'?'} · ${o?cLabel(o,c):c.name} · Top ${onoOf(r)} · ${f1(r.m)} m · ${f1(r.kg)} kg`;
-  if(!o||o.customer!==LD.cu){ beep(false); return showRes('bad','❌ BAŞKA MÜŞTERİ!',`Bu top ${o?o.customer+(o.no?' #'+o.no:''):'?'} müşterisine ait. Yüklemeyin!`); }
-  if(r.orderId!==LD.o){ beep(false); return showRes('bad',`❌ BAŞKA SİPARİŞ! (${o.no?'#'+o.no:'?'})`,'Bu top aynı müşterinin başka siparişine ait. Yüklemeyin!'); }
-  if(LD.ids.includes(code)){ beep(false); return showRes('warn','⚠️ Bu top zaten okutuldu',info); }
-  if(r.loadTs){ beep(false); return showRes('warn','⚠️ Bu top daha önce sevk edildi',info+' · '+fmtTs(r.loadTs)); }
-  if(!isReady(r)){ beep(false); return showRes('bad','❌ Etiketi basılmamış top',info); }
-  LD.ids.push(code); saveLD(); beep(true); showRes('ok','✅ Okundu ('+LD.ids.length+')',info); renderSession();
+  if(!o||o.customer!==LD.cu){ fx('bad'); speak('Dur! Bu başka müşterinin!',1000); return showRes('bad','❌ BAŞKA MÜŞTERİ!',`Bu top ${o?o.customer+(o.no?' #'+o.no:''):'?'} müşterisine ait. Yüklemeyin!`); }
+  if(r.orderId!==LD.o){ fx('bad'); speak('Dur! Bu başka siparişin!',1000); return showRes('bad',`❌ BAŞKA SİPARİŞ! (${o.no?'#'+o.no:'?'})`,'Bu top aynı müşterinin başka siparişine ait. Yüklemeyin!'); }
+  if(LD.ids.includes(code)){ fx('warn'); speak('Bu zaten yüklendi. Geri alınsın mı?',500); showRes('warn','⚠️ Bu top zaten okutuldu',info); return askReturn(code); }
+  if(r.loadTs){ fx('warn'); speak('Bu zaten sevk edildi',500); return showRes('warn','⚠️ Bu top daha önce sevk edildi',info+' · '+fmtTs(r.loadTs)); }
+  if(!isReady(r)){ fx('bad'); speak('Etiketi basılmamış',1000); return showRes('bad','❌ Etiketi basılmamış top',info); }
+  LD.ids.push(code); saveLD(); fx('ok'); speak(String(onoOf(r)),150); showRes('ok','✅ Okundu ('+LD.ids.length+')  ·  Top '+onoOf(r),info); renderSession();
 }
+/* Yüklemeden çıkarma: aynı etiketi tekrar okutmak veya ✕ → güçlü soru → "Depoya geri alındı" animasyonu */
+function askReturn(id){ const r=S.rolls.find(x=>x.id===id); if(!r||!LD) return;
+  const o=orderById(r.orderId), c=colorOf(o,r.colorId)||{name:'?'};
+  ldBusy=true;
+  $('rtTop').textContent='TOP '+onoOf(r); $('rtInfo').innerHTML=`${esc(o?prodOf(o,c)+' · ':'')}${esc(c.name)}<br>${f1(r.m)} m · ${f1(r.kg)} kg · No ${r.id}`;
+  $('rtSheet').classList.add('open');
+  $('rtYes').onclick=()=>{ $('rtSheet').classList.remove('open'); doReturn(id); };
+  $('rtNo').onclick=()=>{ $('rtSheet').classList.remove('open'); ldBusy=false; lastCode=''; toast('Top yüklemede kaldı'); setTimeout(()=>$('sManual').focus(),50); }; }
+function unscan(id){ if(LD) askReturn(id); }
+let bkT=null, bkId=null;
+function doReturn(id){ if(!LD) return; const r=S.rolls.find(x=>x.id===id);
+  LD.ids=LD.ids.filter(x=>x!==id); saveLD(); renderSession(); bkId=id;
+  const all=depotRolls(LD.o), o=r&&orderById(r.orderId), c=r&&(colorOf(o,r.colorId)||{name:'?'});
+  fx('back'); speak('Geri alındı'+(r?'. Top '+onoOf(r):''),650);
+  $('bkTop').textContent=r?'Top '+onoOf(r):''; $('bkLbl').textContent=r?`${o?prodOf(o,c)+' · ':''}${c.name}`:''; $('bkMk').textContent=r?`${f1(r.m)} m · ${f1(r.kg)} kg · No ${r.id}`:'';
+  $('bkCnt').innerHTML=`Yüklenen <b>${LD.ids.length} / ${all.length}</b> · Kalan <b>${all.length-LD.ids.length}</b>`;
+  showRes('warn','↩ Depoya geri alındı'+(r?' · Top '+onoOf(r):''),'Bu top yüklemeden çıkarıldı.');
+  const el=$('bkFx'); el.classList.remove('open'); void el.offsetWidth; el.classList.add('open');
+  clearTimeout(bkT); bkT=setTimeout(bkClose,4500); }
+function bkClose(){ clearTimeout(bkT); $('bkFx').classList.remove('open'); ldBusy=false; lastCode='';
+  remOpen=true; renderSession();
+  const row=document.querySelector(`#yRem [data-rid="${bkId}"]`); if(row){ row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); row.scrollIntoView({block:'center',behavior:'smooth'}); }
+  setTimeout(()=>$('sManual').focus(),50); }
 function renderSession(){
   if(!LD) return; const o=orderById(LD.o); if(!o) return;
   $('yBar').innerHTML=`🚚 ${esc(o.customer)}${o.no?' · #'+esc(o.no):''} yükleniyor<small>Sadece bu siparişin topları kabul edilir · başlangıç ${fmtTs(LD.ts)}</small>`;
@@ -1215,9 +1299,8 @@ function renderSession(){
     :`<p class="small" style="margin:0">Henüz okutma yok</p>`;
   $('yRemBtn').textContent=(remOpen?'▾ ':'📋 ')+`Kalan toplar (${rem.length})`;
   $('yRem').style.display=remOpen?'block':'none';
-  if(remOpen) $('yRem').innerHTML=rem.length?rem.map(r=>rollRow(r,{withOrder:false,actions:false})).join(''):`<p class="small" style="margin:0">✅ Depoda kalan top yok</p>`;
+  if(remOpen) $('yRem').innerHTML=rem.length?rem.map(r=>rollRow(r,{withOrder:false,actions:false}).replace('<div class="roll"',`<div class="roll" data-rid="${r.id}"`)).join(''):`<p class="small" style="margin:0">✅ Depoda kalan top yok</p>`;
 }
-function unscan(id){ if(!LD) return; LD.ids=LD.ids.filter(x=>x!==id); saveLD(); renderSession(); }
 $('sManual').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); handleCode(e.target.value); e.target.value=''; } });
 async function toggleCam(){ if(stream) return stopCam();
   if(!('BarcodeDetector' in window)) return note('Bu tarayıcı kamerayla barkod okumayı desteklemiyor. Android’de Chrome kullanın veya seri no’yu elle yazın.');
@@ -1450,7 +1533,7 @@ const fileBase=sh=>('Ceki-Listesi-'+svkNo(sh.no)+'-'+sh.customer).replace(/[^\p{
 async function finishLoad(){
   if(!LD||!LD.ids.length) return toast('Önce top okutun');
   const o=orderById(LD.o), rs=LD.ids.map(id=>S.rolls.find(x=>x.id===id)).filter(Boolean), rem=depotRolls(LD.o).filter(r=>!LD.ids.includes(r.id));
-  if(rem.length){ warnFx(); if(!await ask(`⚠️ EKSİK YÜKLEME Mİ?\n\n${rem.length} top depoda kaldı (okutulmadı).\n\nYine de bu ${rs.length} top ile sevkiyat oluşturulsun mu?`)) return; }
+  if(rem.length){ warnFx('Eksik yükleme mi?'); if(!await ask(`⚠️ EKSİK YÜKLEME Mİ?\n\n${rem.length} top depoda kaldı (okutulmadı).\n\nYine de bu ${rs.length} top ile sevkiyat oluşturulsun mu?`)) return; }
   $('shSum').innerHTML=`<b>${esc(o.customer)}</b>${o.no?' · #'+esc(o.no):''} · ${svkNo(nextSevk())}<br>${rs.length} top · ${f1(rs.reduce((a,r)=>a+r.m,0))} m · ${f1(rs.reduce((a,r)=>a+r.kg,0))} kg`;
   $('shPlate').value=''; $('shNote').value='';
   $('shForm').style.display='block'; $('shDone').style.display='none'; $('shipSheet').classList.add('open');
