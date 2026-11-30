@@ -143,6 +143,12 @@ label.f{display:block;font-size:13px;color:var(--mute);margin:12px 2px 6px;font-
 .dct th{font-size:11.5px;color:var(--mute);font-weight:700;text-align:center;padding:4px 2px}.dct th:first-child{text-align:left}
 .dct td{padding:6px 2px;border-top:1px solid var(--line);text-align:center;font-weight:700}.dct td:first-child{text-align:left;font-weight:600}
 .dct tr.dh td{background:#eef3f3;color:var(--brand);font-weight:800}
+#chMsg{font-size:17px;line-height:1.5;white-space:pre-line;margin:4px 2px 6px}
+#chBtns .btn{margin-top:8px}
+.pck{flex:none;width:22px;height:22px;accent-color:var(--brand)}
+.prl{max-height:46vh;overflow:auto;margin:6px 0}
+.prl label{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:15px}
+.prl label b{min-width:44px;color:#c2410c;font-size:18px}
 .cuh{display:flex;justify-content:space-between;gap:8px;margin:14px 2px 4px;font-weight:800;color:var(--brand)}.cuh span{font-size:13px;color:var(--mute)}
 .pos{flex:none;width:26px;height:26px;border-radius:50%;background:#e9f1f1;color:var(--brand);font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center}
 /* Desen fotoğrafı + sipariş tablosu */
@@ -488,6 +494,10 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
   <p id="dlgMsg"></p>
   <div class="btns"><button class="btn sec" id="dlgNo">Vazgeç</button><button class="btn" id="dlgYes">Evet</button></div>
 </div></div>
+<div class="sheet dlg" id="ch"><div class="box">
+  <p id="chMsg"></p>
+  <div id="chBtns"></div>
+</div></div>
 <!-- Desen/renk seçimi -->
 <div class="sheet" id="editSheet" onclick="if(event.target===this)closeSheet('editSheet')">
   <div class="box">
@@ -505,6 +515,7 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
 <div class="sheet" id="depoSheet" onclick="if(event.target===this)closeSheet('depoSheet')">
   <div class="box">
     <div id="dsBody"></div>
+    <div class="btns"><button class="btn sec sm" id="dsPdf">📄 Stok listesi PDF</button><button class="btn sec sm" id="dsXls">📊 Stok listesi Excel</button></div>
     <button class="btn" id="dsLoad">🚚 Bu siparişi yükle</button>
     <button class="btn sec" onclick="closeSheet('depoSheet')">Kapat</button>
   </div>
@@ -514,6 +525,7 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
     <h3>📋 Bugün üretilenler</h3>
     <div class="tot" id="uTodayTot" style="margin:6px 0 10px"></div>
     <div id="uToday"></div>
+    <button class="btn sec" onclick="reprintLast()">🖨 Son baskıyı tekrarla</button>
     <button class="btn sec" onclick="closeSheet('todaySheet')">Kapat</button>
   </div>
 </div>
@@ -616,6 +628,12 @@ function dlg(msg,two){ return new Promise(res=>{ $('dlgMsg').textContent=msg; $(
   $('dlgYes').textContent=two?'Evet':'Tamam'; $('dlg').classList.add('open');
   const done=v=>{ $('dlg').classList.remove('open'); res(v); }; $('dlgYes').onclick=()=>done(true); $('dlgNo').onclick=()=>done(false); }); }
 const ask=msg=>dlg(msg,true), note=msg=>{ dlg(msg,false); };
+/* Çok seçenekli soru: [{t:'metin',v:değer,sec:true?}] → seçilen değer */
+function choose(msg,opts){ return new Promise(res=>{ $('chMsg').textContent=msg;
+  $('chBtns').innerHTML=opts.map((o,i)=>`<button class="btn${o.sec?' sec':''}" data-i="${i}">${o.t}</button>`).join('');
+  $('ch').classList.add('open');
+  $('chBtns').querySelectorAll('button').forEach(bt=>bt.onclick=()=>{ $('ch').classList.remove('open'); res(opts[+bt.dataset.i].v); }); }); }
+const askCopies=(n)=>choose(`${n>1?n+' top için ':''}Kaç etiket yazdırılsın?`,[{t:'🏷🏷 2 etiket (top + ambalaj)',v:2},{t:'🏷 1 etiket',v:1},{t:'Vazgeç',v:0,sec:true}]);
 window.ask=ask;
 const orderById=id=>S.orders.find(o=>o.id===id);
 const act=()=>S.orders.filter(o=>!o.archived).sort((a,b)=>(b.ts||0)-(a.ts||0));
@@ -656,7 +674,7 @@ const marks=r=>(r.warn?' <span class="wm" title="Ağırlık uyarısıyla kaydedi
 
 /* ================= NAVİGASYON ================= */
 let page='uretim';
-function go(p){ if(p!=='yukle') stopCam(); page=p;
+function go(p){ if(p!=='yukle') stopCam(); if(p!==page) openO=null; page=p;
   document.querySelectorAll('section.page').forEach(s=>s.classList.toggle('on',s.id==='p-'+p));
   document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
   window.scrollTo(0,0); renderAll(); if(p==='yukle'&&LD) setTimeout(()=>$('sManual').focus(),60); }
@@ -781,14 +799,16 @@ async function okUndo(){ clearTimeout(okT); $('okFx').classList.remove('open'); 
 const pendingRolls=()=>S.rolls.filter(r=>!r.printTs&&!r.parti&&r.ts>0&&orderById(r.orderId)&&!orderById(r.orderId).archived).sort((a,b)=>a.ts-b.ts);
 function renderPending(){
   const l=pendingRolls(); $('uPendN').textContent=l.length; $('uPend').classList.toggle('attn',l.length>0);
+  for(const id of [...selP]) if(!l.find(r=>r.id===id)) selP.delete(id); const sel=[...selP];
   $('uPend').innerHTML=l.length?`<div class="tot" style="margin:0 0 6px"><span>${l.length} top</span><span>${f1(l.reduce((a,r)=>a+r.m,0))} m</span><span>${f1(l.reduce((a,r)=>a+r.kg,0))} kg</span></div>`+
-      l.slice().reverse().map((r,i)=>pendRow(r,l.length-i)).join('')+`<button class="btn" onclick="printPending()">🖨 ${l.length} etiketi yazdır</button>`
+      l.slice().reverse().map((r,i)=>pendRow(r,l.length-i)).join('')+`<button class="btn" onclick="printPending()">🖨 ${l.length} topun etiketini yazdır (${l.length*2} etiket)</button>`+
+      (sel.length?`<button class="btn sec" onclick="printSelected()">🖨 Seçilenleri yazdır (${sel.length} top)</button>`:'')
     :`<p class="small" style="margin:0">Etiket bekleyen top yok</p>`;
 }
 function pendRow(r,i){ // sıra no · Top no · bilgi · QR · düzelt/yazdır
   const o=orderById(r.orderId), c=colorOf(o,r.colorId)||{name:'?'};
   const q=qrcode(0,'M'); q.addData(r.id); q.make();
-  return `<div class="roll" data-id="${r.id}"><span class="pos" title="Sıra">${i}</span><div class="pnum"><b>${onoOf(r)}</b><small>/ ${orderQty(o)}</small></div>
+  return `<div class="roll" data-id="${r.id}"><input type="checkbox" class="pck" ${selP.has(r.id)?'checked':''} onchange="togSel('${r.id}',this.checked)" aria-label="seç"><span class="pos" title="Sıra">${i}</span><div class="pnum"><b>${onoOf(r)}</b><small>/ ${orderQty(o)}</small></div>
     <div class="tx pt"><div><b>${esc([o?prodOf(o,c):'',c.name].filter(Boolean).join(' · '))}</b>${marks(r)}</div><div class="mk2">${f1(r.m)} m · ${f1(r.kg)} kg</div><div class="small"><span class="snr">No ${r.id}</span> · ${esc(oLabel(o))}</div></div>
     <span class="pq">${q.createSvgTag({cellSize:2,margin:0,scalable:true})}</span>
     <div class="pbtn"><button class="ib" onclick="editRoll('${r.id}')" aria-label="düzelt">✎</button><button class="ib" onclick="reprint('${r.id}')" aria-label="etiket yazdır">🖨</button></div></div>`;
@@ -811,8 +831,40 @@ async function saveEdit(){ const r=S.rolls.find(x=>x.id===edId); if(!r) return c
   const n={...r,m:M2,kg:K2,edited:true}; delete n.warn;
   if(g&&!g.ok){ warnFx(); if(!await ask(`⚠️ METRE AĞIRLIĞI FARKLI\n\nBeklenen: ${g.exp} g/m (±${GM_TOL})\nYeni değer: ${f1(M2)} m · ${f1(K2)} kg = ${g.cur} g/m\n\nDoğru mu? (Evet = ⚠ işaretiyle kaydedilir)`)) return; n.warn=true; }
   DB.write([['put','rolls',n]]); closeSheet('editSheet'); tone([[784,0,.12],[1047,.1,.2]]); toast(`Düzeltildi ✓ Top ${onoOf(n)} · ${f1(M2)} m · ${f1(K2)} kg`); }
-function printPending(){ const l=pendingRolls(); if(!l.length) return; printRolls(l);
-  const ts=Date.now(); DB.write(l.map(r=>['put','rolls',{...r,printTs:ts}])); }
+/* Etiket basma akışı: her top için 2 aynı etiket (top + ambalaj). Yazdırdıktan sonra "düzgün çıktı mı?" sorulur;
+   toplar ancak "Hepsi tamam" ile depoya girer (printTs). */
+let selP=new Set();
+const PRK='uretim-son-baski';
+function togSel(id,on){ on?selP.add(id):selP.delete(id); renderPending(); }
+async function printPending(){ const l=pendingRolls(); if(!l.length) return; await printBatch(l.map(r=>r.id),2); }
+async function printSelected(){ const ids=pendingRolls().filter(r=>selP.has(r.id)).map(r=>r.id); if(!ids.length) return toast('Top seçin'); await printBatch(ids,2); }
+async function printBatch(ids,copies){
+  const l=ids.map(id=>S.rolls.find(r=>r.id===id)).filter(Boolean); if(!l.length) return;
+  await printRolls(l,copies);
+  setTimeout(()=>confirmPrint(ids),400);
+}
+async function confirmPrint(ids){
+  const l=ids.map(id=>S.rolls.find(r=>r.id===id)).filter(r=>r&&!r.printTs); if(!l.length) return;
+  const v=await choose(`🖨 ${l.length} top yazdırıldı.\n\nEtiketler düzgün çıktı mı?`,[
+    {t:'✅ Hepsi tamam',v:'ok'},{t:'🔁 Hepsini tekrar yazdır',v:'all',sec:true},{t:'☑️ Bazıları eksik',v:'some',sec:true},{t:'Şimdilik kapat (etiket bekliyor kalsın)',v:'later',sec:true}]);
+  if(v==='ok'){ const ts=Date.now(); DB.write(l.map(r=>['put','rolls',{...r,printTs:ts}])); l.forEach(r=>selP.delete(r.id));
+    LS.set(PRK,JSON.stringify({ids:l.map(r=>r.id),ts})); toast(`${l.length} top depoya girdi ✓`); return; }
+  if(v==='all'){ const c=await askCopies(l.length); if(!c) return confirmPrint(ids); await printRolls(l,c); return setTimeout(()=>confirmPrint(ids),400); }
+  if(v==='some'){ const miss=await pickMissing(l); if(!miss||!miss.length) return confirmPrint(ids);
+    const c=await askCopies(miss.length); if(!c) return confirmPrint(ids); await printRolls(miss,c); return setTimeout(()=>confirmPrint(ids),400); }
+  // later: toplar Etiket bekleyenler'de kalır
+}
+function pickMissing(l){ return new Promise(res=>{
+  $('chMsg').textContent='Etiketi eksik çıkan topları seçin:';
+  $('chBtns').innerHTML=`<div class="prl">${l.map(r=>{ const o=orderById(r.orderId), c=colorOf(o,r.colorId)||{name:'?'};
+      return `<label><input type="checkbox" class="pck" value="${r.id}"><b>${onoOf(r)}</b><span>${esc(o?prodOf(o,c)+' · ':'')}${esc(c.name)}<br><small class="small">${f1(r.m)} m · ${f1(r.kg)} kg · No ${r.id}</small></span></label>`; }).join('')}</div>
+    <button class="btn" id="pmOk">🖨 Seçilenleri tekrar yazdır</button><button class="btn sec" id="pmNo">Geri</button>`;
+  $('ch').classList.add('open');
+  $('pmOk').onclick=()=>{ const ids=[...$('chBtns').querySelectorAll('input:checked')].map(i=>i.value); $('ch').classList.remove('open'); res(l.filter(r=>ids.includes(r.id))); };
+  $('pmNo').onclick=()=>{ $('ch').classList.remove('open'); res(null); }; }); }
+async function reprintLast(){ let lp=null; try{ lp=JSON.parse(LS.get(PRK)); }catch(e){}
+  const l=lp?lp.ids.map(id=>S.rolls.find(r=>r.id===id)).filter(Boolean):[]; if(!l.length) return note('Son baskı bulunamadı.');
+  const c=await askCopies(l.length); if(c) printRolls(l,c); }
 function rollRow(r,{withOrder=true,actions=true,extra='',pos=0}={}){
   const o=orderById(r.orderId), c=colorOf(o,r.colorId)||{name:'?',hex:'#ccc'}, q=c.qty||0;
   return `<div class="roll">${pos?`<span class="pos" title="Sipariş top no">${pos}</span>`:''}${o?thumbHTML(prodOf(o,c),36):''}
@@ -832,7 +884,8 @@ function renderToday(){ // bugün üretilenler, müşteriye göre
   $('uToday').innerHTML=cus.map(cu=>{ const l=all.filter(r=>orderById(r.orderId).customer===cu);
     return `<div class="cuh">${esc(cu)}<span>${sum(l)}</span></div><div class="card" style="margin:0">${l.map(r=>rollRow(r)).join('')}</div>`; }).join('');
 }
-function reprint(id){ const r=S.rolls.find(x=>x.id===id); if(!r) return; printRolls([r]); if(!r.printTs&&!r.parti) DB.write([['put','rolls',{...r,printTs:Date.now()}]]); }
+async function reprint(id){ const r=S.rolls.find(x=>x.id===id); if(!r) return; const c=await askCopies(1); if(!c) return;
+  await printRolls([r],c); if(!r.printTs&&!r.parti) setTimeout(()=>confirmPrint([r.id]),400); }
 async function delRoll(id){
   const r=S.rolls.find(x=>x.id===id); if(!r) return; const o=orderById(r.orderId), c=colorOf(o,r.colorId)||{name:'?'};
   if(r.loadTs){ if(!await ask(`Bu top sevk edilmiş (${fmtTs(r.loadTs)}).\nÖnce sevkiyatı geri alınsın mı? (Top depoya döner.)`)) return;
@@ -867,13 +920,13 @@ function labelHTML(r,L,BW){ // üst: etiket adı · #sipariş + tarih; orta: bü
       <div class="q" style="width:${qs}mm;height:${qs}mm">${qsvg}</div>
     </div>`;
 }
-async function printRolls(list){
+async function printRolls(list,copies=2){
   const L=labelSize(), lay=labLayout(L), BW={};
   const ds=[...new Map(list.map(r=>{ const o=orderById(r.orderId), c=o&&colorOf(o,r.colorId), d=c&&desenOf(prodOf(o,c)); return [d&&d.id,d]; }).filter(x=>x[1])).values()];
   if(ds.length) toast('Etiket hazırlanıyor…');
   for(const d of ds){ try{ BW[d.id]=await bwImage(d,lay.iw,lay.hi); }catch(e){ console.error(e); } }
   $('pageStyle').textContent=L.a4?'@page{size:A4;margin:10mm}':`@page{size:${L.w}mm ${L.h}mm;margin:0}`;
-  $('printArea').innerHTML=list.map(r=>`<div class="plabel${L.a4?' a4':''}" style="width:${L.w}mm;height:${L.h}mm">${labelHTML(r,L,BW)}</div>`).join('');
+  $('printArea').innerHTML=list.map(r=>{ const one=`<div class="plabel${L.a4?' a4':''}" style="width:${L.w}mm;height:${L.h}mm">${labelHTML(r,L,BW)}</div>`; return one.repeat(copies); }).join('');
   setTimeout(()=>window.print(),150);
 }
 /* Termal yazıcı için desen fotoğrafı: büyük fotoğraf → gri → kadife dokusunu hafif yumuşat → otomatik kontrast → yazıcı çözünürlüğünde
@@ -909,13 +962,14 @@ async function bwImage(d,wmm,hmm){
 async function testLabel(){
   const o=orderById(U.o)||act()[0], c=o&&(colorOf(o,U.cid)||o.colors[0]);
   const r={id:'000000',orderId:o?o.id:'',colorId:c?c.id:'',n:1,ono:1,m:123.45,kg:32.1,date:today(),ts:Date.now()};
-  if(!o){ S.orders.push({id:'__t',customer:'Deneme Müşteri',etiket:'DENEME',gm:1000,no:'001',colors:[{id:'__c',name:'Özbek bordo',hex:'#5e1a1d',qty:20,prod:'4021'}]}); r.orderId='__t'; r.colorId='__c'; await printRolls([r]); S.orders=S.orders.filter(x=>x.id!=='__t'); return; }
-  printRolls([r]);
+  if(!o){ S.orders.push({id:'__t',customer:'Deneme Müşteri',etiket:'DENEME',gm:1000,no:'001',colors:[{id:'__c',name:'Özbek bordo',hex:'#5e1a1d',qty:20,prod:'4021'}]}); r.orderId='__t'; r.colorId='__c'; await printRolls([r],1); S.orders=S.orders.filter(x=>x.id!=='__t'); return; }
+  printRolls([r],1);
 }
 
 /* ================= SİPARİŞLER ================= */
-let closed=(()=>{ try{ return new Set(JSON.parse(LS.get('uretim-kapali')||'[]')); }catch(e){ return new Set(); } })();
-function toggleO(id){ closed.has(id)?closed.delete(id):closed.add(id); LS.set('uretim-kapali',JSON.stringify([...closed])); renderOrders(); }
+// Sipariş kartları her zaman kapalı açılır; aynı anda tek kart açık (durum kaydedilmez)
+let openO=null;
+function toggleO(id){ openO=openO===id?null:id; renderOrders(); }
 function ring(pp,ps){ const C1=2*Math.PI*19, C2=2*Math.PI*11;
   return `<svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(-90 24 24)" fill="none" stroke-width="5" stroke-linecap="round">
     <circle cx="24" cy="24" r="19" stroke="rgba(255,255,255,.14)"/><circle cx="24" cy="24" r="19" stroke="#8cc2f5" stroke-dasharray="${C1*Math.min(pp,100)/100} ${C1}"/>
@@ -945,7 +999,7 @@ function orderCard(o,where){
   if(where==='arch') return `<div class="ocard${o.deleteAt?' delpend':''}">${oHead(o,T,false)}<div class="obody">
     ${!o.deleteAt?`<p class="small" style="margin:10px 2px 0">Arşive alındı: ${fmtTs(o.archived)}</p><button class="btn sm" onclick="archOrder('${o.id}',false)">↩ Arşivden geri al</button><button class="btn danger sm" onclick="delArchived('${o.id}')">🗑 Kalıcı olarak sil</button>`
       :`<div class="delinfo">⏳ Kalıcı silinme: ${fmtTs(o.deleteAt)} (kalan ${remain(o.deleteAt)})</div><button class="btn sm" onclick="undoDel('${o.id}')">↩ Silmeyi geri al</button>`}</div></div>`;
-  return `<div class="ocard${closed.has(o.id)?' closed':''}">${oHead(o,T,true)}<div class="obody">
+  return `<div class="ocard${openO===o.id?'':' closed'}">${oHead(o,T,true)}<div class="obody">
     ${groupsOf(o).map(([p,cs])=>{ const G=calcSet(o,cs); return (p?`<div class="ph"><span class="phl">${thumbHTML(p,34)}${esc(dLabel(p))}</span><span>${G.r} / ${G.q} top · ${f1(G.m)} m</span></div>`:'')+cs.map(c=>colorRow(o,c)).join(''); }).join('')}
     ${allShip?`<p style="margin:10px 0 0"><span class="tag S">✓ Tamamı sevk edildi</span></p>`:''}
     <div class="btns"><button class="btn sec sm" onclick="openOrder('${o.id}')">✎ Düzenle</button><button class="btn sec sm" onclick="shareOrders(['${o.id}'])">📤 Rapor</button><button class="btn sec sm" onclick="archOrder('${o.id}',true)">🗄 Arşivle</button></div>
@@ -1224,6 +1278,7 @@ function openDepo(id){
       return `<tr><td><span class="dot" style="background:${c.hex};width:11px;height:11px"></span> ${esc(c.name)}</td><td>${x.q}</td><td>${x.r}${x.fz?` <span class="fz" style="color:var(--warn)">(+${x.fz})</span>`:''}</td><td>${x.s}</td><td style="color:var(--prep)">${x.dep}</td><td style="color:#c26a12">${x.kal}</td></tr>`; }).join('')).join('')}</table>
     <h2 style="margin-top:16px">Depodaki toplar (${d.length})</h2>
     <div class="card" style="margin:0">${d.length?d.map(r=>rollRow(r,{withOrder:false,actions:false})).join(''):'<p class="small" style="margin:0">Depoda top yok</p>'}</div>`;
+  $('dsPdf').onclick=()=>exportStock(o.id,'pdf'); $('dsXls').onclick=()=>exportStock(o.id,'xls');
   $('dsLoad').style.display=d.length?'block':'none';
   $('dsLoad').onclick=()=>{ closeSheet('depoSheet');
     if(LD&&LD.o!==o.id){ go('yukle'); return note('Devam eden bir yükleme var. Önce onu bitirin veya iptal edin.'); }
@@ -1446,15 +1501,14 @@ async function shareFile(blob,name,title,fallbackMsg){
 }
 
 /* ---- PDF: sayfalar resim olarak (Türkçe harf sorunu olmaz) ---- */
-function drawPackingPages(sh){
-  const W=1240,H=1754,P=70, lines=shipLines(sh), groups=shipGroups(lines), pages=[];
-  const orders=sh.orderIds.map(orderById).filter(Boolean);
-  // satırlar (sipariş no + top no sırasıyla) → genel toplam → desen/renk özeti
-  const items=lines.map(l=>({t:'r',l})); items.push({t:'T'},{t:'H'}); groups.forEach(g=>items.push({t:'s',g}));
-  const RH=34, FIRST=19, NEXT=30; // sayfa başına satır
-  const chunks=[]; let i=0, first=true; while(i<items.length){ const n=first?FIRST:NEXT; chunks.push(items.slice(i,i+n)); i+=n; first=false; }
-  const FONT='Arial,Helvetica,sans-serif', BR='#0f3b40', MUTE='#555';
-  const cols=[['Sıra',P+10,'left'],['Seri No',P+80,'left'],['Sipariş',P+215,'left'],['Desen',P+345,'left'],['Renk',P+480,'left'],['Top No',P+760,'center'],['Metre',P+930,'right'],['Kg',W-P-10,'right']];
+/* Genel liste çizici (çeki listesi ve stok listesi ortak). D: {title, sub, rTop, rSub, cont, info:[[k,v]], boxes:[[k,v]],
+   cols:[[başlık,x,hiza,max,kalın]], cell:(l,seq)=>[...], ix:{lab,top,m,kg}, lines, groups, sign} */
+function drawListPages(D){
+  const W=1240,H=1754,P=70, lines=D.lines, pages=[], items=lines.map(l=>({t:'r',l}));
+  items.push({t:'T'},{t:'H'}); D.groups.forEach(g=>items.push({t:'s',g}));
+  const RH=34, FIRST=D.boxes.length>3?18:19, NEXT=30, chunks=[]; let i=0, first=true;
+  while(i<items.length){ const n=first?FIRST:NEXT; chunks.push(items.slice(i,i+n)); i+=n; first=false; }
+  const FONT='Arial,Helvetica,sans-serif', BR='#0f3b40', MUTE='#555', cx=k=>D.cols[D.ix[k]][1];
   let seq=0;
   chunks.forEach((ch,pi)=>{
     const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
@@ -1465,46 +1519,78 @@ function drawPackingPages(sh){
     let y=P;
     if(pi===0){
       x.fillStyle=BR; x.fillRect(P,y,W-2*P,110);
-      T('ÇEKİ LİSTESİ',P+28,y+42,{size:40,wt:700,col:'#fff'}); T('PACKING LIST',P+28,y+84,{size:22,col:'#a9cfd2'});
-      T(svkNo(sh.no),W-P-28,y+42,{size:38,wt:700,col:'#fff',al:'right'}); T(fmtD(sh.date),W-P-28,y+84,{size:22,col:'#a9cfd2',al:'right'});
+      T(D.title,P+28,y+42,{size:40,wt:700,col:'#fff'}); T(D.sub,P+28,y+84,{size:22,col:'#a9cfd2'});
+      T(D.rTop,W-P-28,y+42,{size:34,wt:700,col:'#fff',al:'right'}); T(D.rSub,W-P-28,y+84,{size:22,col:'#a9cfd2',al:'right'});
       y+=140;
-      const info=[['Müşteri',sh.customer],['Sipariş no',orders.map(o=>o.no?'#'+o.no:'—').join(', ')||'—'],['Sevk tarihi',fmtTs(sh.ts)],['Araç plakası',sh.plate||'—']];
-      if(sh.note) info.push(['Not',sh.note]);
-      info.forEach(([k,v],j)=>{ T(k,P+10,y+18+j*38,{size:21,col:MUTE}); T(v,P+220,y+18+j*38,{size:24,wt:700,max:W-2*P-240}); });
-      y+=info.length*38+20;
-      const box=[['Toplam top',String(lines.length)],['Toplam metre',f1(sumM(lines))],['Toplam kg',f1(sumK(lines))]], bw=(W-2*P-40)/3;
-      box.forEach(([k,v],j)=>{ const bx=P+j*(bw+20); x.fillStyle='#eef3f3'; x.fillRect(bx,y,bw,96); x.fillStyle=BR; x.fillRect(bx,y,bw,6);
-        T(v,bx+bw/2,y+44,{size:38,wt:700,col:BR,al:'center'}); T(k,bx+bw/2,y+80,{size:19,col:MUTE,al:'center'}); });
+      D.info.forEach(([k,v],j)=>{ T(k,P+10,y+18+j*38,{size:21,col:MUTE}); T(v,P+220,y+18+j*38,{size:24,wt:700,max:W-2*P-240}); });
+      y+=D.info.length*38+20;
+      const n=D.boxes.length, bw=(W-2*P-20*(n-1))/n, big=n<=3?38:32;
+      D.boxes.forEach(([k,v],j)=>{ const bx=P+j*(bw+20); x.fillStyle='#eef3f3'; x.fillRect(bx,y,bw,96); x.fillStyle=BR; x.fillRect(bx,y,bw,6);
+        T(v,bx+bw/2,y+44,{size:big,wt:700,col:BR,al:'center',max:bw-12}); T(k,bx+bw/2,y+80,{size:18,col:MUTE,al:'center',max:bw-8}); });
       y+=126;
-    } else { T(svkNo(sh.no)+' · '+sh.customer+' · Çeki listesi (devam)',P,y+20,{size:24,wt:700,col:BR}); y+=56; }
+    } else { T(D.cont,P,y+20,{size:24,wt:700,col:BR,max:W-2*P}); y+=56; }
     x.fillStyle=BR; x.fillRect(P,y,W-2*P,44);
-    cols.forEach(([l,px,al])=>T(l,px,y+22,{size:19,wt:700,col:'#fff',al}));
+    D.cols.forEach(([l,px,al])=>T(l,px,y+22,{size:19,wt:700,col:'#fff',al}));
     y+=44;
     ch.forEach(it=>{
-      if(it.t==='r'){ seq++; const {r,o,c}=it.l; if(seq%2===0){ x.fillStyle='#f6f8f8'; x.fillRect(P,y,W-2*P,RH); }
-        T(seq,P+10,y+RH/2,{size:20,col:MUTE}); T(r.id,P+80,y+RH/2,{size:20,wt:700});
-        T(o&&o.no?'#'+o.no:'—',P+215,y+RH/2,{size:20,max:120}); T(prodOf(o||{},c)||'—',P+345,y+RH/2,{size:20,wt:700,max:125});
-        T(c.name,P+480,y+RH/2,{size:20,max:240}); T(onoOf(r),P+760,y+RH/2,{size:20,al:'center'});
-        T(f1(r.m),P+930,y+RH/2,{size:20,wt:700,al:'right'}); T(f1(r.kg),W-P-10,y+RH/2,{size:20,wt:700,al:'right'});
+      if(it.t==='r'){ seq++; if(seq%2===0){ x.fillStyle='#f6f8f8'; x.fillRect(P,y,W-2*P,RH); }
+        D.cell(it.l,seq).forEach((v,k)=>{ const [,px,al,max,b]=D.cols[k]; T(v,px,y+RH/2,{size:k===0?20:20,wt:b?700:400,col:k===0?MUTE:'#111',al,max}); });
         y+=RH; line(y,'#e4e4e4'); }
       else if(it.t==='s'){ const g=it.g; x.fillStyle='#e3eded'; x.fillRect(P,y,W-2*P,RH);
-        T(`${prodOf(g.o||{},g.c)?'Desen '+prodOf(g.o||{},g.c)+' – ':''}${g.c.name}`,P+80,y+RH/2,{size:19,wt:700,col:BR,max:600});
-        T(g.lines.length+' top',P+760,y+RH/2,{size:19,wt:700,col:BR,al:'center'});
-        T(f1(sumM(g.lines)),P+930,y+RH/2,{size:19,wt:700,col:BR,al:'right'}); T(f1(sumK(g.lines)),W-P-10,y+RH/2,{size:19,wt:700,col:BR,al:'right'});
+        T(`${prodOf(g.o||{},g.c)?'Desen '+prodOf(g.o||{},g.c)+' – ':''}${g.c.name}`,cx('lab'),y+RH/2,{size:19,wt:700,col:BR,max:cx('top')-cx('lab')-60});
+        T(g.lines.length+' top',cx('top'),y+RH/2,{size:19,wt:700,col:BR,al:'center'});
+        T(f1(sumM(g.lines)),cx('m'),y+RH/2,{size:19,wt:700,col:BR,al:'right'}); T(f1(sumK(g.lines)),cx('kg'),y+RH/2,{size:19,wt:700,col:BR,al:'right'});
         y+=RH+6; }
       else if(it.t==='T'){ x.fillStyle=BR; x.fillRect(P,y,W-2*P,48);
-        T('GENEL TOPLAM',P+80,y+24,{size:22,wt:700,col:'#fff'}); T(lines.length+' top',P+760,y+24,{size:22,wt:700,col:'#fff',al:'center'});
-        T(f1(sumM(lines)),P+930,y+24,{size:22,wt:700,col:'#fff',al:'right'}); T(f1(sumK(lines)),W-P-10,y+24,{size:22,wt:700,col:'#fff',al:'right'});
+        T('GENEL TOPLAM',cx('lab'),y+24,{size:22,wt:700,col:'#fff'}); T(lines.length+' top',cx('top'),y+24,{size:22,wt:700,col:'#fff',al:'center'});
+        T(f1(sumM(lines)),cx('m'),y+24,{size:22,wt:700,col:'#fff',al:'right'}); T(f1(sumK(lines)),cx('kg'),y+24,{size:22,wt:700,col:'#fff',al:'right'});
         y+=48; }
       else if(it.t==='H'){ y+=22; T('Desen / renk özeti',P+10,y+RH/2,{size:22,wt:700,col:BR}); y+=RH+4; }
     });
-    if(pi===chunks.length-1){ y+=70; T('Teslim eden',P+120,y,{size:20,col:MUTE,al:'center'}); T('Teslim alan',W-P-120,y,{size:20,col:MUTE,al:'center'});
+    if(D.sign&&pi===chunks.length-1){ y+=70; T('Teslim eden',P+120,y,{size:20,col:MUTE,al:'center'}); T('Teslim alan',W-P-120,y,{size:20,col:MUTE,al:'center'});
       x.fillStyle='#999'; x.fillRect(P,y+70,240,1); x.fillRect(W-P-240,y+70,240,1); }
-    T(`${svkNo(sh.no)} · Sayfa ${pi+1} / ${chunks.length}`,W/2,H-40,{size:18,col:'#999',al:'center'});
+    T(`${D.rTop} · Sayfa ${pi+1} / ${chunks.length}`,W/2,H-40,{size:18,col:'#999',al:'center'});
     pages.push(cv);
   });
   return pages;
 }
+function packingDoc(sh){ const P=70,W=1240, lines=shipLines(sh), orders=sh.orderIds.map(orderById).filter(Boolean);
+  const info=[['Müşteri',sh.customer],['Sipariş no',orders.map(o=>o.no?'#'+o.no:'—').join(', ')||'—'],['Sevk tarihi',fmtTs(sh.ts)],['Araç plakası',sh.plate||'—']];
+  if(sh.note) info.push(['Not',sh.note]);
+  return {title:'ÇEKİ LİSTESİ',sub:'PACKING LIST',rTop:svkNo(sh.no),rSub:fmtD(sh.date),cont:svkNo(sh.no)+' · '+sh.customer+' · Çeki listesi (devam)',info,
+    boxes:[['Toplam top',String(lines.length)],['Toplam metre',f1(sumM(lines))],['Toplam kg',f1(sumK(lines))]],
+    cols:[['Sıra',P+10,'left'],['Seri No',P+80,'left',0,1],['Sipariş',P+215,'left',120],['Desen',P+345,'left',125,1],['Renk',P+480,'left',240],['Top No',P+760,'center'],['Metre',P+930,'right',0,1],['Kg',W-P-10,'right',0,1]],
+    cell:({r,o,c},seq)=>[seq,r.id,o&&o.no?'#'+o.no:'—',prodOf(o||{},c)||'—',c.name,onoOf(r),f1(r.m),f1(r.kg)],
+    ix:{lab:1,top:5,m:6,kg:7},lines,groups:shipGroups(lines),sign:true,
+    xh:['Sıra','Seri No','Sipariş','Desen','Renk','Top No','Metre','Kg'],xw:[14,11,11,12,22,8,11,11],
+    xrow:({r,o,c},seq)=>[['n',seq],['t',r.id],['t',o&&o.no?'#'+o.no:'—'],['t',prodOf(o||{},c)||'—'],['t',c.name],['n',onoOf(r)],['d',r.m],['d',r.kg]],
+    xinfo:[['Sevkiyat no',svkNo(sh.no)],...info,['Toplam top',lines.length],['Toplam metre',Math.round(sumM(lines)*100)/100],['Toplam kg',Math.round(sumK(lines)*100)/100]],
+    xtitle:'ÇEKİ LİSTESİ / PACKING LIST',sheet:svkNo(sh.no),file:fileBase(sh),shareTitle:'Çeki listesi '+svkNo(sh.no)};
+}
+const drawPackingPages=sh=>drawListPages(packingDoc(sh));
+/* Stok listesi (müşteriye sipariş durumu): depodaki / sevk edilen / hepsi */
+function stockDoc(o,mode){ const P=70,W=1240, T=calcOrder(o);
+  const shipOf=r=>S.ships.find(s=>s.id===r.loadBatch)||S.ships.find(s=>s.rollIds.includes(r.id));
+  const rs=rollsOf(o.id).filter(r=>isReady(r)&&(mode==='all'||(mode==='depo'?!r.loadTs:!!r.loadTs))).sort((a,b)=>onoOf(a)-onoOf(b));
+  const lines=rs.map(r=>({r,o,c:colorOf(o,r.colorId)||{name:'?',hex:'#ccc'},sh:r.loadTs?shipOf(r):null}));
+  const dur=l=>l.sh?`Sevk ${svkNo(l.sh.no)} · ${fmtD(l.sh.date)}`:(l.r.loadTs?'Sevk':'Depoda');
+  const mt={depo:'Depodaki toplar',sevk:'Sevk edilen toplar',all:'Tüm toplar (depo + sevk)'}[mode];
+  const info=[['Müşteri',o.customer],['Sipariş no',o.no?'#'+o.no:'—'],['Sipariş tarihi',fmtD(o.date)],['Liste',mt+' · '+lines.length+' top · '+f1(sumM(lines))+' m · '+f1(sumK(lines))+' kg']];
+  const boxes=[['Sipariş',T.q+' top'],['Üretilen',T.r+' top'],['Sevk edildi',T.s+' top'],['Depoda',T.dep+' top'],['Üretilecek',T.kal+' top']];
+  const base=('Stok-Listesi-'+o.customer+'-'+(o.no||'')+'-'+today()).replace(/[^\p{L}\p{N}]+/gu,'-');
+  return {title:'STOK LİSTESİ',sub:'STOCK LIST · '+mt,rTop:o.no?'#'+o.no:o.customer,rSub:fmtD(today()),cont:o.customer+(o.no?' #'+o.no:'')+' · Stok listesi (devam)',info,boxes,
+    cols:[['Sıra',P+10,'left'],['Seri No',P+80,'left',0,1],['Desen',P+215,'left',120,1],['Renk',P+345,'left',230],['Top No',P+610,'center'],['Metre',P+745,'right',0,1],['Kg',P+865,'right',0,1],['Durum',P+895,'left',W-2*P-905]],
+    cell:(l,seq)=>[seq,l.r.id,prodOf(o,l.c)||'—',l.c.name,onoOf(l.r),f1(l.r.m),f1(l.r.kg),l.sh?svkNo(l.sh.no)+' · '+fmtD(l.sh.date).slice(0,5):dur(l)],
+    ix:{lab:1,top:4,m:5,kg:6},lines,groups:shipGroups(lines),sign:false,
+    xh:['Sıra','Seri No','Desen','Renk','Top No','Metre','Kg','Durum'],xw:[14,11,12,22,8,11,11,26],
+    xrow:(l,seq)=>[['n',seq],['t',l.r.id],['t',prodOf(o,l.c)||'—'],['t',l.c.name],['n',onoOf(l.r)],['d',l.r.m],['d',l.r.kg],['t',dur(l)]],
+    xinfo:[...info,['Sipariş (top)',T.q],['Üretilen (top)',T.r],['Sevk edildi (top)',T.s],['Depoda (top)',T.dep],['Üretilecek (top)',T.kal],['Liste tarihi',fmtTs(Date.now())]],
+    xtitle:'STOK LİSTESİ / STOCK LIST',sheet:'Stok',file:base,shareTitle:'Stok listesi '+o.customer+(o.no?' #'+o.no:'')};
+}
+async function exportStock(id,kind){ const o=orderById(id); if(!o) return;
+  const mode=await choose('Hangi toplar listelensin?',[{t:'🏬 Depodaki toplar',v:'depo'},{t:'🚚 Sevk edilen toplar',v:'sevk',sec:true},{t:'📋 Hepsi (depo + sevk)',v:'all',sec:true},{t:'Vazgeç',v:0,sec:true}]);
+  if(!mode) return; const D=stockDoc(o,mode); if(!D.lines.length) return note('Bu seçimde top yok.');
+  if(kind==='pdf') shareFile(pdfFromCanvases(drawListPages(D)),D.file+'.pdf',D.shareTitle); else shareXlsxDoc(D); }
 function pdfFromCanvases(cvs){
   const enc=new TextEncoder(), parts=[], offs=[]; let len=0;
   const put=d=>{ const b=typeof d==='string'?enc.encode(d):d; parts.push(b); len+=b.length; };
@@ -1525,8 +1611,8 @@ function pdfFromCanvases(cvs){
   put(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
   return new Blob(parts,{type:'application/pdf'});
 }
-function sharePdf(id){ const sh=S.ships.find(s=>s.id===id); if(!sh) return;
-  shareFile(pdfFromCanvases(drawPackingPages(sh)),fileBase(sh)+'.pdf','Çeki listesi '+svkNo(sh.no)); }
+function sharePdf(id){ const sh=S.ships.find(s=>s.id===id); if(!sh) return; const D=packingDoc(sh);
+  shareFile(pdfFromCanvases(drawListPages(D)),D.file+'.pdf',D.shareTitle); }
 
 /* ---- Excel (.xlsx) – küçük yerleşik yazıcı (zip, sıkıştırmasız) ---- */
 const CRC=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
@@ -1565,23 +1651,20 @@ function xlsxFromRows(rows,widths,sheetName){ // rows: [[{v,s}|string|number|nul
     ['xl/styles.xml',styles],
     ['xl/worksheets/sheet1.xml',sheet]]);
 }
-function shareXlsx(id){
-  const sh=S.ships.find(s=>s.id===id); if(!sh) return;
-  const lines=shipLines(sh), groups=shipGroups(lines), orders=sh.orderIds.map(orderById).filter(Boolean);
+function shareXlsx(id){ const sh=S.ships.find(s=>s.id===id); if(sh) shareXlsxDoc(packingDoc(sh)); }
+function shareXlsxDoc(D){
+  const lines=D.lines, n=D.xh.length;
   const H=v=>({v,s:3}), B=v=>({v,s:1}), N2=v=>({v:Math.round(v*100)/100,s:5}), N0=v=>({v,s:6}), T=v=>({v,s:4}), SL=v=>({v,s:7}), SN=v=>({v:Math.round(v*100)/100,s:8}), GN=v=>({v:Math.round(v*100)/100,s:9});
-  const rows=[[{v:'ÇEKİ LİSTESİ / PACKING LIST',s:2}],[],
-    [B('Sevkiyat no'),svkNo(sh.no)],[B('Müşteri'),sh.customer],[B('Sipariş no'),orders.map(o=>o.no?'#'+o.no:'—').join(', ')||'—'],
-    [B('Sevk tarihi'),fmtTs(sh.ts)],[B('Araç plakası'),sh.plate||'—']];
-  if(sh.note) rows.push([B('Not'),sh.note]);
-  rows.push([B('Toplam top'),{v:lines.length,s:1}],[B('Toplam metre'),{v:Math.round(sumM(lines)*100)/100,s:1}],[B('Toplam kg'),{v:Math.round(sumK(lines)*100)/100,s:1}],[]);
-  rows.push(['Sıra','Seri No','Sipariş','Desen','Renk','Top No','Metre','Kg'].map(H));
-  let seq=0;
-  lines.forEach(({r,o,c})=>{ seq++; rows.push([N0(seq),T(r.id),T(o&&o.no?'#'+o.no:'—'),T(prodOf(o||{},c)||'—'),T(c.name),N0(onoOf(r)),N2(r.m),N2(r.kg)]); });
-  rows.push([H(''),H('GENEL TOPLAM'),H(''),H(''),H(''),{v:lines.length,s:3},GN(sumM(lines)),GN(sumK(lines))]);
-  rows.push([],[{v:'Desen / renk özeti',s:1}],['','','',H('Desen'),H('Renk'),H('Top'),H('Metre'),H('Kg')]);
-  groups.forEach(g=>rows.push(['','','',SL(prodOf(g.o||{},g.c)||'—'),SL(g.c.name),{v:g.lines.length,s:7},SN(sumM(g.lines)),SN(sumK(g.lines))]));
-  const blob=xlsxFromRows(rows,[14,11,11,12,22,8,11,11],svkNo(sh.no));
-  shareFile(blob,fileBase(sh)+'.xlsx','Çeki listesi '+svkNo(sh.no),'Excel dosyası telefona indirildi (İndirilenler). WhatsApp’ta 📎 → Belge ile müşteriye gönderebilirsiniz.');
+  const cell=([k,v])=>k==='n'?N0(v):k==='d'?N2(v):T(v);
+  const rows=[[{v:D.xtitle,s:2}],[]];
+  D.xinfo.forEach(([k,v])=>rows.push([B(k),typeof v==='number'?{v,s:1}:v]));
+  rows.push([],D.xh.map(H));
+  lines.forEach((l,i)=>rows.push(D.xrow(l,i+1).map(cell)));
+  const tot=Array(n).fill(null).map(()=>H('')); tot[D.ix.lab]=H('GENEL TOPLAM'); tot[D.ix.top]={v:lines.length,s:3}; tot[D.ix.m]=GN(sumM(lines)); tot[D.ix.kg]=GN(sumK(lines)); rows.push(tot);
+  rows.push([],[{v:'Desen / renk özeti',s:1}]);
+  const hh=Array(n).fill(''); hh[D.ix.top-2]=H('Desen'); hh[D.ix.top-1]=H('Renk'); hh[D.ix.top]=H('Top'); hh[D.ix.m]=H('Metre'); hh[D.ix.kg]=H('Kg'); rows.push(hh);
+  D.groups.forEach(g=>{ const r=Array(n).fill(''); r[D.ix.top-2]=SL(prodOf(g.o||{},g.c)||'—'); r[D.ix.top-1]=SL(g.c.name); r[D.ix.top]={v:g.lines.length,s:7}; r[D.ix.m]=SN(sumM(g.lines)); r[D.ix.kg]=SN(sumK(g.lines)); rows.push(r); });
+  shareFile(xlsxFromRows(rows,D.xw,D.sheet),D.file+'.xlsx',D.shareTitle,'Excel dosyası telefona indirildi (İndirilenler). WhatsApp’ta 📎 → Belge ile müşteriye gönderebilirsiniz.');
 }
 
 /* ================= GEÇİCİ: HER ŞEYİ SIFIRLA (sonraki sürümde kaldırılacak) ================= */
@@ -1596,7 +1679,7 @@ async function wipeAll(){
   }
   try{ Object.keys(localStorage).filter(k=>k.startsWith('uretim-')&&k!==SIZEK).forEach(k=>localStorage.removeItem(k)); }catch(e){}
   for(const k in IMG) delete IMG[k];
-  S=EMPTY(); RIX=null; U={}; LD=null; Y={cu:'',o:''}; closed=new Set();
+  S=EMPTY(); RIX=null; U={}; LD=null; Y={cu:'',o:''}; openO=null;
   saveLocal(); go('uretim');
   note('✅ Her şey sıfırlandı. Uygulama sıfırdan başlıyor.');
 }
