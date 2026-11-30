@@ -1834,7 +1834,7 @@ function shareXlsxDoc(D){
    yedek geri yükleme, her şeyi sıfırla. Üretim, etiket, yükleme açık.
    Şifre 4 haneli; bulutta u_meta/main.pin = {s:tuz, h:sha256} olarak durur (yedek dosyalarına yazılmaz).
    Unutulursa: Firebase konsolunda users/{uid}/u_meta/main belgesindeki "pin" alanı silinir → ilk kilitli işlemde yeni şifre istenir.
-   Doğru şifreden sonra 1 dakika açık kalır. Yanlış şifre: 1. kez 1 dakika, tekrarında 1 saat tüm uygulama kilitlenir
+   Doğru şifreden sonra 1 dakika açık kalır. Yanlış şifre: 1. kez 1 dakika, 2. kez 3 dakika, sonrakiler 10 dakika tüm uygulama kilitlenir
    (uygulamayı kapatıp açmak süreyi bitirmez; 24 saat yanlış girilmezse sayaç sıfırlanır). */
 const PINK='uretim-kilit', PIN_OPEN=60000;
 let pinOkUntil=0;
@@ -1867,15 +1867,14 @@ async function pinGate(){
   const v=await pinPad('🔒 Yönetici şifresi','Bu işlem için şifre gerekli'); if(v==null) return false;
   if(await sha(P.s+v)===P.h){ pinOkUntil=Date.now()+PIN_OPEN; const st=lockSt(); if(st.n){ LS.set(PINK,'{}'); } return true; }
   const st=lockSt(), now=Date.now(), n=(st.last&&now-st.last<24*3600000?(st.n||0):0)+1;
-  LS.set(PINK,JSON.stringify({n,last:now,until:now+(n>1?3600000:60000)}));
+  LS.set(PINK,JSON.stringify({n,last:now,until:now+(n===1?1:n===2?3:10)*60000}));
   fx('bad'); speak('Yanlış şifre'); showLock(); return false;
 }
 let lockT=null;
 function showLock(){
   const st=lockSt(), left=(st.until||0)-Date.now(), el=$('lockFx');
   if(left<=0){ el.classList.remove('on'); clearInterval(lockT); lockT=null; return false; }
-  const hour=st.until-st.last>60000;
-  $('lockM').textContent=hour?'1 saat bekleyin veya cihazı yetkiliye verin.':'1 dakika bekleyin veya cihazı yetkiliye verin.';
+  $('lockM').textContent=Math.round((st.until-st.last)/60000)+' dakika bekleyin veya cihazı yetkiliye verin.';
   const tick=()=>{ const l=Math.max(0,Math.ceil(((lockSt().until||0)-Date.now())/1000));
     $('lockC').textContent=Math.floor(l/60)+':'+String(l%60).padStart(2,'0'); if(!l) showLock(); };
   tick(); el.classList.add('on'); if(document.activeElement) document.activeElement.blur();
