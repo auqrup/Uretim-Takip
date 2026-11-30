@@ -314,6 +314,21 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
 .plabel .sn{font-family:'Courier New',monospace;font-weight:900}
 .plabel .sw{display:inline-block;width:.85em;height:.85em;border-radius:50%;border:.3mm solid #000;vertical-align:-.08em;margin-right:1mm}
 .plabel.a4{border:.3mm dashed #999}
+#pinSheet{z-index:50}
+.pinbox{text-align:center}
+.pint{font-size:20px;font-weight:900;color:var(--brand)}
+.pins{font-size:14px;color:#667;min-height:20px;margin-top:4px}
+.pind{display:flex;justify-content:center;gap:16px;margin:16px 0 18px}
+.pind i{width:18px;height:18px;border-radius:50%;border:2px solid var(--brand)}.pind i.on{background:var(--brand)}
+.pink{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pink button{font:inherit;font-size:26px;font-weight:800;padding:14px 0;border-radius:14px;border:1px solid var(--line);background:#fff;color:#223}
+.pink button:active{background:#e8efec}.pink .pkx{font-size:16px;background:#f3f5f4}
+#lockFx{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(235,238,240,.9);backdrop-filter:grayscale(1) blur(2px);-webkit-backdrop-filter:grayscale(1) blur(2px);touch-action:none}
+#lockFx.on{display:flex}
+.lockb{background:#fff;border:3px solid var(--bad);border-radius:22px;padding:26px 22px;text-align:center;max-width:380px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.locki{font-size:52px}.lockt{font-size:26px;font-weight:900;color:var(--bad);margin-top:6px}
+.lockm{font-size:17px;font-weight:700;color:#333;margin-top:10px;line-height:1.4}
+.lockc{font-size:54px;font-weight:900;color:#222;margin-top:14px;font-variant-numeric:tabular-nums}
 </style>
 <style id="pageStyle"></style>
 </head>
@@ -388,6 +403,7 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
       <p class="small" style="margin:8px 0 0" id="stInfo"></p>
       <button class="btn sm" id="installBtn" style="display:none">📲 Uygulamayı telefona yükle</button>
       <p class="small" id="installHint" style="display:none;margin:10px 2px 0">📲 Uygulama olarak yüklemek için: Chrome menüsü (⋮) → <b>Uygulamayı yükle</b> / <b>Ana ekrana ekle</b>.</p>
+      <button class="btn sec sm" onclick="changePin()">🔐 Yönetici şifresini değiştir</button>
       <button class="btn sec sm" id="logoutBtn" style="display:none">Çıkış yap</button>
     </div>
     <!-- GEÇİCİ: deneme verilerini temizlemek için. Sonraki sürümde kaldırılacak. -->
@@ -447,6 +463,8 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
       <label class="f" style="margin-top:0">Sipariş</label>
       <select id="rOrder"></select>
       <button class="btn" id="shareBtn" style="display:none">📤 Raporu paylaş</button>
+      <div id="repDet" style="display:none"><p class="small" style="margin:10px 2px 4px"><b>Detaylı liste</b> — her top tek satır (top no, desen, renk, metre, kg, durum)</p>
+        <div class="btns"><button class="btn sec sm" onclick="exportStock(rOrder,'pdf','all')">📄 Detaylı liste (PDF)</button><button class="btn sec sm" onclick="exportStock(rOrder,'xls','all')">📊 Detaylı liste (Excel)</button></div></div>
       <img id="repPreview" alt="Rapor">
     </div>
   </section>
@@ -645,6 +663,18 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
   <input id="cxIn" autocomplete="off" autocapitalize="characters" placeholder="İPTAL">
   <button class="btn cxok" id="cxOk" disabled>✕ Yüklemeyi iptal et</button>
   <button class="btn sec" id="cxNo">Vazgeç, yüklemeye devam</button>
+</div></div>
+<div class="sheet dlg" id="pinSheet"><div class="box pinbox">
+  <div class="pint" id="pinT"></div>
+  <div class="pins" id="pinS"></div>
+  <div class="pind" id="pinD"></div>
+  <div class="pink" id="pinK"><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="x" class="pkx">Vazgeç</button><button data-k="0">0</button><button data-k="b" class="pkx">⌫</button></div>
+</div></div>
+<div id="lockFx"><div class="lockb">
+  <div class="locki">🔒</div>
+  <div class="lockt">Yanlış şifre!</div>
+  <div class="lockm" id="lockM"></div>
+  <div class="lockc" id="lockC"></div>
 </div></div>
 <div id="bubLoad" onclick="go('yukle')"></div>
 <div id="bubPack" onclick="goPack()"></div>
@@ -1001,7 +1031,7 @@ function labelHTML(r,L,BW){ // üst: etiket adı · #sipariş + tarih; orta: bü
   const o=orderById(r.orderId)||{customer:'?',colors:[]}, c=colorOf(o,r.colorId)||{name:'?',hex:'#fff'}, p=prodOf(o,c);
   const q=qrcode(0,'M'); q.addData(r.id); q.make(); const qsvg=q.createSvgTag({cellSize:4,margin:0,scalable:true});
   const d=desenOf(p), img=d?((BW&&BW[d.id])||IMG[d.id]||d.thumb||''):'';
-  const {W,iw,hh,qs,hi,bw}=labLayout(L);
+  const {W,hh,qs,hi,bw}=labLayout(L);
   const r1=qs*0.5, r2=qs*0.25, fs=Math.min(r2*0.48,bw*0.085);
   const name=(o.etiket||o.customer||'')+(o.no?' · #'+o.no:'');
   return `<div class="lh" style="height:${hh}mm;font-size:${Math.min(hh*0.5,W*0.055)}mm"><b>${esc(name)}</b><span>${fmtD(r.date)}</span></div>
@@ -1024,8 +1054,9 @@ async function printRolls(list,copies=2){
   $('printArea').innerHTML=list.map(r=>{ const one=`<div class="plabel${L.a4?' a4':''}" style="width:${L.w}mm;height:${L.h}mm">${labelHTML(r,L,BW)}</div>`; return one.repeat(copies); }).join('');
   setTimeout(()=>window.print(),150);
 }
-/* Termal yazıcı için desen fotoğrafı: büyük fotoğraf → gri → kadife dokusunu hafif yumuşat → otomatik kontrast → yazıcı çözünürlüğünde
-   (203 dpi ≈ 8 nokta/mm) Floyd–Steinberg noktalama. Renkli asıl fotoğraf değişmez; sonuç bu oturumda önbellekte tutulur. */
+/* Termal yazıcı için desen fotoğrafı (yazıcı çözünürlüğünde, 203 dpi ≈ 8 nokta/mm): renkler gruplanır, en çok görülen renk (zemin,
+   genelde kırmızı) BEYAZ olur, tüm detaylar SİYAH basılır ve iki farklı detay rengi arasına ince beyaz sınır çizilir.
+   Renkli asıl fotoğraf değişmez; sonuç bu oturumda önbellekte tutulur. */
 const BWC={};
 const loadImage=src=>new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=src; });
 async function fullImg(d){ let s=IMG[d.id]||LS.get(imgLS(d.id));
@@ -1033,25 +1064,40 @@ async function fullImg(d){ let s=IMG[d.id]||LS.get(imgLS(d.id));
   return s||d.thumb; }
 async function bwImage(d,wmm,hmm){
   const src=await fullImg(d); if(!src) return '';
-  const key=d.id+'|'+d.ts+'|'+Math.round(wmm)+'x'+Math.round(hmm)+'|'+src.length; if(BWC[key]) return BWC[key];
+  const key='z2|'+d.id+'|'+d.ts+'|'+Math.round(wmm)+'x'+Math.round(hmm)+'|'+src.length; if(BWC[key]) return BWC[key];
   const im=await loadImage(src), DPM=8, k=Math.min(wmm*DPM/im.width,hmm*DPM/im.height);
   const w=Math.max(1,Math.round(im.width*k)), h=Math.max(1,Math.round(im.height*k));
   const cv=document.createElement('canvas'); cv.width=w; cv.height=h; const x=cv.getContext('2d');
   x.fillStyle='#fff'; x.fillRect(0,0,w,h); x.imageSmoothingQuality='high'; x.drawImage(im,0,0,w,h);
-  const id=x.getImageData(0,0,w,h), p=id.data, n=w*h; let g=new Float32Array(n);
-  for(let i=0;i<n;i++) g[i]=0.299*p[i*4]+0.587*p[i*4+1]+0.114*p[i*4+2];
-  // 3x3 yumuşatma (kadife grenini bastırır)
-  const s=new Float32Array(n);
-  for(let y=0;y<h;y++) for(let xx=0;xx<w;xx++){ let t=0,c=0; for(let dy=-1;dy<=1;dy++){ const yy=y+dy; if(yy<0||yy>=h) continue; for(let dx=-1;dx<=1;dx++){ const xz=xx+dx; if(xz<0||xz>=w) continue; t+=g[yy*w+xz]; c++; } } s[y*w+xx]=t/c; }
-  // hafif keskinleştirme + otomatik kontrast (%1 – %99)
-  for(let i=0;i<n;i++) g[i]=s[i]+0.5*(g[i]-s[i]);
-  const hist=new Uint32Array(256); for(let i=0;i<n;i++) hist[Math.max(0,Math.min(255,g[i]|0))]++;
-  let lo=0,hi=255,acc=0; for(;lo<255;lo++){ acc+=hist[lo]; if(acc>n*0.01) break; } acc=0; for(;hi>0;hi--){ acc+=hist[hi]; if(acc>n*0.01) break; }
-  const sc=hi>lo?255/(hi-lo):1; for(let i=0;i<n;i++) g[i]=Math.max(0,Math.min(255,(g[i]-lo)*sc));
-  // Floyd–Steinberg
-  for(let y=0;y<h;y++) for(let xx=0;xx<w;xx++){ const i=y*w+xx, o=g[i], v=o<128?0:255, e=o-v; g[i]=v;
-    if(xx+1<w) g[i+1]+=e*7/16; if(y+1<h){ if(xx>0) g[i+w-1]+=e*3/16; g[i+w]+=e*5/16; if(xx+1<w) g[i+w+1]+=e/16; } }
-  for(let i=0;i<n;i++){ const v=g[i]; p[i*4]=p[i*4+1]=p[i*4+2]=v; p[i*4+3]=255; }
+  const id=x.getImageData(0,0,w,h), p=id.data, n=w*h, at=(y,xx)=>y*w+xx;
+  // 1) 3x3 yumuşatma (JPG gürültüsü / kadife greni)
+  const R=new Float32Array(n*3);
+  for(let y=0;y<h;y++) for(let xx=0;xx<w;xx++){ let a=0,b=0,c=0,k=0;
+    for(let dy=-1;dy<=1;dy++){ const yy=y+dy; if(yy<0||yy>=h) continue; for(let dx=-1;dx<=1;dx++){ const xz=xx+dx; if(xz<0||xz>=w) continue; const q=at(yy,xz)*4; a+=p[q]; b+=p[q+1]; c+=p[q+2]; k++; } }
+    const o=at(y,xx)*3; R[o]=a/k; R[o+1]=b/k; R[o+2]=c/k; }
+  // 2) renkleri grupla (k-means, 10 renk, örnek üzerinde)
+  const K=10, step=Math.max(1,Math.floor(n/20000)), smp=[]; for(let i=0;i<n;i+=step) smp.push(i);
+  const d2=(i,C)=>{ const o=i*3, a=R[o]-C[0], b=R[o+1]-C[1], c=R[o+2]-C[2]; return a*a+b*b+c*c; };
+  let C=[[R[smp[0]*3],R[smp[0]*3+1],R[smp[0]*3+2]]];
+  while(C.length<K){ let bi=smp[0],bd=-1; for(const i of smp){ let m=1e9; for(const c of C){ const v=d2(i,c); if(v<m) m=v; } if(m>bd){ bd=m; bi=i; } } if(bd<1) break; C.push([R[bi*3],R[bi*3+1],R[bi*3+2]]); }
+  const near=i=>{ let m=1e12,k=0; for(let c=0;c<C.length;c++){ const v=d2(i,C[c]); if(v<m){ m=v; k=c; } } return k; };
+  for(let it=0;it<15;it++){ const S3=C.map(()=>[0,0,0,0]); for(const i of smp){ const k=near(i), o=i*3; S3[k][0]+=R[o]; S3[k][1]+=R[o+1]; S3[k][2]+=R[o+2]; S3[k][3]++; }
+    C=C.map((c,k)=>S3[k][3]?[S3[k][0]/S3[k][3],S3[k][1]/S3[k][3],S3[k][2]/S3[k][3]]:c); }
+  // çok yakın tonlar aynı renk sayılır (aynı kırmızının JPG tonları)
+  const gp=C.map((_,k)=>k), f=k=>{ while(gp[k]!==k) k=gp[k]; return k; };
+  for(let a=0;a<C.length;a++) for(let b=0;b<a;b++) if(Math.abs(C[a][0]-C[b][0])+Math.abs(C[a][1]-C[b][1])+Math.abs(C[a][2]-C[b][2])<45) gp[f(a)]=f(b);
+  let G=new Uint8Array(n); for(let i=0;i<n;i++) G[i]=f(near(i));
+  // 3) 3x3 çoğunluk süzgeci (kenarlardaki karışık tonları temizler)
+  const G2=new Uint8Array(n), cnt=new Uint8Array(K);
+  for(let y=0;y<h;y++) for(let xx=0;xx<w;xx++){ cnt.fill(0); let best=G[at(y,xx)],bc=0;
+    for(let dy=-1;dy<=1;dy++){ const yy=y+dy; if(yy<0||yy>=h) continue; for(let dx=-1;dx<=1;dx++){ const xz=xx+dx; if(xz<0||xz>=w) continue; const g=G[at(yy,xz)]; if(++cnt[g]>bc){ bc=cnt[g]; best=g; } } }
+    G2[at(y,xx)]=best; }
+  G=G2;
+  // 4) en çok görülen renk = zemin → beyaz; diğerleri siyah; iki farklı detay rengi arasına ince beyaz çizgi
+  const hc=new Uint32Array(K); for(let i=0;i<n;i++) hc[G[i]]++; let bg=0; for(let k=1;k<K;k++) if(hc[k]>hc[bg]) bg=k;
+  for(let y=0;y<h;y++) for(let xx=0;xx<w;xx++){ const i=at(y,xx), g=G[i]; let v=255;
+    if(g!==bg){ v=0; for(const [dy,dx] of [[0,1],[1,0],[1,1],[1,-1]]){ const yy=y+dy, xz=xx+dx; if(yy>=h||xz<0||xz>=w) continue; const o=G[at(yy,xz)]; if(o!==g&&o!==bg){ v=255; break; } } }
+    p[i*4]=p[i*4+1]=p[i*4+2]=v; p[i*4+3]=255; }
   x.putImageData(id,0,0); return BWC[key]=cv.toDataURL('image/png');
 }
 async function testLabel(){
@@ -1109,14 +1155,16 @@ function renderOrders(){
 }
 function remain(ts){const ms=Math.max(0,ts-Date.now()),h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000);return h+' sa '+m+' dk';}
 async function archOrder(id,on){ const o=orderById(id); if(!o) return;
+  if(!await pinGate()) return;
   if(on&&!await ask(`"${oLabel(o)}" arşive taşınsın mı? Sayfalardan gizlenir, silinmez.`)) return;
   const n={...o}; if(on) n.archived=Date.now(); else { delete n.archived; delete n.deleteAt; }
   DB.write([['put','orders',n]]); toast(on?'Arşive taşındı':'Arşivden geri alındı ✓'); }
 async function delArchived(id){ const o=orderById(id); if(!o) return;
+  if(!await pinGate()) return;
   if(!await ask(`"${oLabel(o)}" siparişi ve TÜM topları kalıcı olarak silinsin mi?`)) return;
   DB.write([['put','orders',{...o,deleteAt:Date.now()+24*3600*1000}]]);
   note('Bu sipariş 24 saat sonra kalıcı olarak silinecek. Bu süre içinde "Silmeyi geri al" ile vazgeçebilirsiniz.'); }
-function undoDel(id){ const o=orderById(id); if(!o) return; const n={...o}; delete n.deleteAt; DB.write([['put','orders',n]]); toast('Silme iptal edildi ✓'); }
+async function undoDel(id){ const o=orderById(id); if(!o) return; if(!await pinGate()) return; const n={...o}; delete n.deleteAt; DB.write([['put','orders',n]]); toast('Silme iptal edildi ✓'); }
 function purgeDue(){ if(window.Cloud&&window.Cloud.on&&!window.Cloud.ready) return;
   const now=Date.now(), due=S.orders.filter(o=>o.archived&&o.deleteAt&&o.deleteAt<=now).map(o=>o.id); if(!due.length) return;
   DB.write(due.map(id=>['del','orders',id]).concat(S.rolls.filter(r=>due.includes(r.orderId)).map(r=>['del','rolls',r.id]),S.ships.filter(x=>x.orderIds.some(id=>due.includes(id))).map(x=>['del','ships',x.id]),
@@ -1166,7 +1214,8 @@ function storageInfo(){ const b=S.desen.reduce((a,d)=>a+(d.fs||0)+((d.thumb||'')
   return {n:S.desen.length,mb:b/1048576}; }
 /* ---- Sipariş formu: tablo (sütunlar = renkler, satırlar = desenler, hücreler = top adedi) ---- */
 let editOrderId=null, M={colors:[],rows:[]};
-function openOrder(id){
+async function openOrder(id){
+  if(!await pinGate()) return;
   editOrderId=id||null; const o=id?orderById(id):null;
   $('osTitle').textContent=o?'Siparişi düzenle':'Yeni sipariş';
   $('oCustomer').value=o?o.customer:''; $('oEtiket').value=o?o.etiket||'':''; $('oGm').value=o&&o.gm?o.gm:''; $('oNo').value=o?o.no||'':''; $('oDate').value=o?o.date:today();
@@ -1223,6 +1272,7 @@ async function saveOrder(){
   document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
   const customer=$('oCustomer').value.trim(), no=$('oNo').value.trim(), date=$('oDate').value||today();
   const etiket=$('oEtiket').value.trim(), gm=Math.round(num($('oGm').value));
+  if(imgBusy) return toast('Fotoğraf hazırlanıyor, birkaç saniye bekleyin…');
   if(!customer) return toast('Müşteri adı gerekli');
   if(!etiket){ toast('Etiket adı gerekli'); return $('oEtiket').focus(); }
   if(!(gm>=20&&gm<=5000)){ toast('Metre ağırlığı (g/m) gerekli'); return $('oGm').focus(); }
@@ -1417,9 +1467,9 @@ function renderRep(){
   $('rOrder').innerHTML=`<option value="">— Sipariş seçin —</option>`+l.map(o=>`<option value="${o.id}">${esc(oLabel(o))}</option>`).join('');
   $('rOrder').value=rOrder;
   if(page!=='rep') return;
-  if(!rOrder){ $('repPreview').style.display='none'; $('shareBtn').style.display='none'; lastCanvas=null; return; }
+  if(!rOrder){ $('repPreview').style.display='none'; $('shareBtn').style.display='none'; $('repDet').style.display='none'; lastCanvas=null; return; }
   lastCanvas=drawReport(orderById(rOrder));
-  $('repPreview').src=lastCanvas.toDataURL('image/png'); $('repPreview').style.display='block'; $('shareBtn').style.display='block';
+  $('repPreview').src=lastCanvas.toDataURL('image/png'); $('repPreview').style.display='block'; $('shareBtn').style.display='block'; $('repDet').style.display='block';
 }
 $('rOrder').onchange=e=>{ rOrder=e.target.value; renderRep(); };
 $('shareBtn').onclick=()=>{ if(rOrder) shareOrders([rOrder]); };
@@ -1427,7 +1477,7 @@ function drawReport(o){
   const W=1080,P=56,tw=W-2*P, FONT='system-ui,-apple-system,"Segoe UI",Roboto,Tahoma,sans-serif';
   const T=calcOrder(o), G=groupsOf(o);
   const rolls=S.rolls.filter(r=>r.orderId===o.id&&isReady(r)).sort((a,b)=>onoOf(a)-onoOf(b)||a.ts-b.ts);
-  const cv=document.createElement('canvas'); cv.width=W; cv.height=1300+o.colors.length*96+G.length*70+rolls.length*48+200; const x=cv.getContext('2d');
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=1300+o.colors.length*96+G.length*70+200; const x=cv.getContext('2d');
   const font=(s,w=400)=>x.font=`${w} ${s}px ${FONT}`;
   const fit=(s,max)=>{ s=String(s); if(x.measureText(s).width<=max) return s; while(s.length&&x.measureText(s+'…').width>max) s=s.slice(0,-1); return s+'…'; };
   const text=(s,px,py,{size=28,wt=400,col='#1f2324',align='left',max}={})=>{ font(size,wt); x.fillStyle=col; x.textBaseline='middle'; x.textAlign=align; if(max) s=fit(s,max); x.fillText(s,px,py); };
@@ -1465,20 +1515,6 @@ function drawReport(o){
         text(String(val),c0+j*cw+cw/2,y+RH/2,{size:String(val).length>6?21:26,wt:800,col,align:'center',max:cw-6}); });
       y+=RH; }); });
   y+=50;
-  text('Top listesi (çeki listesi)',P,y,{size:30,wt:800}); y+=40;
-  const RL=48, lc=[['No',P+20,'left'],['Desen – Renk',P+150,'left'],['Top',P+560,'center'],['Metre',P+680,'right'],['Kg',P+800,'right'],['Durum',W-P-20,'right']];
-  lc.forEach(([l,px,al])=>text(l,px,y+14,{size:18,wt:700,col:MUTE,align:al}));
-  y+=34; rect(P,y,tw,Math.max(1,rolls.length)*RL+12,'#fff'); y+=6;
-  if(!rolls.length){ text('Henüz top yok',W/2,y+RL/2,{size:22,col:MUTE,align:'center'}); y+=RL; }
-  rolls.forEach((r,i)=>{ const c=colorOf(o,r.colorId)||{name:'?',hex:'#ccc'}, cy=y+RL/2;
-    if(i){ x.fillStyle='#f0eeea'; x.fillRect(P+16,y,tw-32,2); }
-    text(r.id,P+20,cy,{size:20,wt:700,col:MUTE});
-    dot(P+160,cy,10,c.hex); text(cLabel(o,c),P+178,cy,{size:21,wt:600,max:360});
-    text(String(onoOf(r))+(r.warn?' ⚠':'')+(r.edited?' ✎':''),P+560,cy,{size:21,wt:700,align:'center',col:r.warn?WARN:INK});
-    text(f1(r.m),P+680,cy,{size:21,wt:800,col:PREP,align:'right'});
-    text(f1(r.kg),P+800,cy,{size:21,wt:800,col:PREP,align:'right'});
-    text(r.loadTs?'Sevk':'Depoda',W-P-20,cy,{size:19,wt:700,col:r.loadTs?SHIP:MUTE,align:'right'});
-    y+=RL; });
   y+=12; rect(P,y,tw,56,'#e9f1f1',12);
   text(`Toplam: ${rolls.length} top · ${f1(T.m)} m · ${f1(T.kg)} kg`,W/2,y+28,{size:23,wt:800,col:'#0f3b40',align:'center'});
   y+=96;
@@ -1504,7 +1540,8 @@ const BK='uretim-yedekler-v2', BKS='uretim-son-paylasim', BK_EVERY=2*3600*1000;
 let bkLater=false;
 function bkList(){ try{ return JSON.parse(LS.get(BK)||'[]'); }catch(e){ return []; } }
 function bkStore(l){ while(true){ try{ localStorage.setItem(BK,JSON.stringify(l)); return; }catch(e){ if(l.length<=1) return; l.shift(); } } }
-const snapshot=()=>({app:'uretim-takip',v:2,ts:Date.now(),orders:S.orders,rolls:S.rolls,ships:S.ships,desen:S.desen.map(({thumb,...d})=>d),meta:S.meta||{colors:[]}});
+const noPin=m=>{ const {pin,...r}=m; return r; }, withPin=m=>{ const r=noPin(m); if(S.meta&&S.meta.pin) r.pin=S.meta.pin; return r; };
+const snapshot=()=>({app:'uretim-takip',v:2,ts:Date.now(),orders:S.orders,rolls:S.rolls,ships:S.ships,desen:S.desen.map(({thumb,...d})=>d),meta:noPin(S.meta||{colors:[]})});
 function prune(l){ l.sort((a,b)=>a.ts-b.ts); const keep=new Set(l.slice(-12).map(b=>b.ts)), day={}, now=Date.now();
   l.forEach(b=>{ if(now-b.ts<15*864e5) day[isoOf(new Date(b.ts))]=b.ts; }); Object.values(day).forEach(t=>keep.add(t)); return l.filter(b=>keep.has(b.ts)); }
 const hasData=()=>S.orders.length||S.rolls.length;
@@ -1545,12 +1582,13 @@ function renderBk(){
 }
 async function restoreBk(b){
   if(!b||!Array.isArray(b.orders)) return note('Bu dosya geçerli bir Üretim Takip yedeği değil.');
+  if(!await pinGate()) return;
   const rolls=Array.isArray(b.rolls)?b.rolls:[], ships=Array.isArray(b.ships)?b.ships:[], desen=Array.isArray(b.desen)?b.desen:[];
   if(!await ask(`Bu yedek geri yüklensin mi?\n\n${fmtTs(b.ts||Date.now())}\n${bkCounts(b)}\n\nŞu anki veriler bu yedekteki verilerle değiştirilecek. (Önce şu anki hâlin yedeği alınır.)`)) return;
   autoBackup(true);
   const keepO=new Set(b.orders.map(o=>o.id)), keepR=new Set(rolls.map(r=>r.id)), keepS=new Set(ships.map(x=>x.id));
   DB.write([...S.orders.filter(o=>!keepO.has(o.id)).map(o=>['del','orders',o.id]),...S.rolls.filter(r=>!keepR.has(r.id)).map(r=>['del','rolls',r.id]),...S.ships.filter(x=>!keepS.has(x.id)).map(x=>['del','ships',x.id]),...ships.map(x=>['put','ships',x]),...desen.filter(x=>x.thumb).map(x=>['put','desen',x]),
-    ...b.orders.map(o=>['put','orders',o]),...rolls.map(r=>['put','rolls',r]),['put','meta',b.meta||{colors:[]}]]);
+    ...b.orders.map(o=>['put','orders',o]),...rolls.map(r=>['put','rolls',r]),['put','meta',withPin(b.meta||{colors:[]})]]);
   toast('Yedek geri yüklendi ✓');
 }
 $('bkFile').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader();
@@ -1691,7 +1729,6 @@ function packingDoc(sh){ const P=70,W=1240, lines=shipLines(sh), orders=sh.order
     xinfo:[['Sevkiyat no',svkNo(sh.no)],...info,['Toplam top',lines.length],['Toplam metre',Math.round(sumM(lines)*100)/100],['Toplam kg',Math.round(sumK(lines)*100)/100]],
     xtitle:'ÇEKİ LİSTESİ / PACKING LIST',sheet:svkNo(sh.no),file:fileBase(sh),shareTitle:'Çeki listesi '+svkNo(sh.no)};
 }
-const drawPackingPages=sh=>drawListPages(packingDoc(sh));
 /* Stok listesi (müşteriye sipariş durumu): depodaki / sevk edilen / hepsi */
 function stockDoc(o,mode){ const P=70,W=1240, T=calcOrder(o);
   const shipOf=r=>S.ships.find(s=>s.id===r.loadBatch)||S.ships.find(s=>s.rollIds.includes(r.id));
@@ -1711,8 +1748,8 @@ function stockDoc(o,mode){ const P=70,W=1240, T=calcOrder(o);
     xinfo:[...info,['Sipariş (top)',T.q],['Üretilen (top)',T.r],['Sevk edildi (top)',T.s],['Depoda (top)',T.dep],['Üretilecek (top)',T.kal],['Liste tarihi',fmtTs(Date.now())]],
     xtitle:'STOK LİSTESİ / STOCK LIST',sheet:'Stok',file:base,shareTitle:'Stok listesi '+o.customer+(o.no?' #'+o.no:'')};
 }
-async function exportStock(id,kind){ const o=orderById(id); if(!o) return;
-  const mode=await choose('Hangi toplar listelensin?',[{t:'🏬 Depodaki toplar',v:'depo'},{t:'🚚 Sevk edilen toplar',v:'sevk',sec:true},{t:'📋 Hepsi (depo + sevk)',v:'all',sec:true},{t:'Vazgeç',v:0,sec:true}]);
+async function exportStock(id,kind,m){ const o=orderById(id); if(!o) return;
+  const mode=m||await choose('Hangi toplar listelensin?',[{t:'🏬 Depodaki toplar',v:'depo'},{t:'🚚 Sevk edilen toplar',v:'sevk',sec:true},{t:'📋 Hepsi (depo + sevk)',v:'all',sec:true},{t:'Vazgeç',v:0,sec:true}]);
   if(!mode) return; const D=stockDoc(o,mode); if(!D.lines.length) return note('Bu seçimde top yok.');
   if(kind==='pdf') shareFile(pdfFromCanvases(drawListPages(D)),D.file+'.pdf',D.shareTitle); else shareXlsxDoc(D); }
 function pdfFromCanvases(cvs){
@@ -1791,8 +1828,69 @@ function shareXlsxDoc(D){
   shareFile(xlsxFromRows(rows,D.xw,D.sheet),D.file+'.xlsx',D.shareTitle,'Excel dosyası telefona indirildi (İndirilenler). WhatsApp’ta 📎 → Belge ile müşteriye gönderebilirsiniz.');
 }
 
+
+/* ================= YÖNETİCİ ŞİFRESİ (sipariş işlemleri kilidi) =================
+   Kilitli: yeni sipariş, sipariş düzenleme, arşivleme / arşivden alma, kalıcı silme / silmeyi geri alma,
+   yedek geri yükleme, her şeyi sıfırla. Üretim, etiket, yükleme açık.
+   Şifre 4 haneli; bulutta u_meta/main.pin = {s:tuz, h:sha256} olarak durur (yedek dosyalarına yazılmaz).
+   Unutulursa: Firebase konsolunda users/{uid}/u_meta/main belgesindeki "pin" alanı silinir → ilk kilitli işlemde yeni şifre istenir.
+   Doğru şifreden sonra 5 dakika açık kalır. Yanlış şifre: 1. kez 1 dakika, tekrarında 1 saat tüm uygulama kilitlenir
+   (uygulamayı kapatıp açmak süreyi bitirmez; 24 saat yanlış girilmezse sayaç sıfırlanır). */
+const PINK='uretim-kilit', PIN_OPEN=5*60000;
+let pinOkUntil=0;
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+function lockSt(){ try{ return JSON.parse(LS.get(PINK)||'{}'); }catch(e){ return {}; } }
+function pinPad(title,sub){ return new Promise(res=>{
+  let v=''; $('pinT').textContent=title; $('pinS').textContent=sub||''; $('pinS').className='pins';
+  const dots=()=>{ $('pinD').innerHTML=[0,1,2,3].map(i=>`<i class="${i<v.length?'on':''}"></i>`).join(''); };
+  dots(); $('pinSheet').classList.add('open'); if(document.activeElement) document.activeElement.blur();
+  const done=r=>{ $('pinSheet').classList.remove('open'); document.removeEventListener('keydown',kd,true); res(r); };
+  const key=k=>{ if(k==='x') return done(null); if(k==='b') v=v.slice(0,-1); else if(v.length<4) v+=k; dots(); if(v.length===4) setTimeout(()=>done(v),120); };
+  const kd=e=>{ if(/^[0-9]$/.test(e.key)) key(e.key); else if(e.key==='Backspace') key('b'); else if(e.key==='Escape') key('x'); e.preventDefault(); e.stopPropagation(); };
+  document.addEventListener('keydown',kd,true);
+  $('pinK').querySelectorAll('button').forEach(b=>b.onclick=()=>key(b.dataset.k));
+}); }
+async function setNewPin(){
+  const a=await pinPad('Yönetici şifresi belirleyin','4 haneli yeni şifre'); if(a==null) return false;
+  const b=await pinPad('Şifreyi tekrar girin','Aynı 4 rakam'); if(b==null) return false;
+  if(a!==b){ note('Şifreler eşleşmedi. Tekrar deneyin.'); return false; }
+  const s=uid(); DB.write([['put','meta',{...S.meta,pin:{s,h:await sha(s+a)}}]]);
+  pinOkUntil=Date.now()+PIN_OPEN; toast('Yönetici şifresi kaydedildi ✓'); return true;
+}
+async function pinGate(){
+  if(showLock()) return false;
+  if(Date.now()<pinOkUntil) return true;
+  if(window.Cloud&&window.Cloud.on&&!window.Cloud.ready){ note('Bulut bağlanıyor, birkaç saniye sonra tekrar deneyin.'); return false; }
+  const P=S.meta&&S.meta.pin;
+  if(!P||!P.h){ return await setNewPin(); }
+  const v=await pinPad('🔒 Yönetici şifresi','Bu işlem için şifre gerekli'); if(v==null) return false;
+  if(await sha(P.s+v)===P.h){ pinOkUntil=Date.now()+PIN_OPEN; const st=lockSt(); if(st.n){ LS.set(PINK,'{}'); } return true; }
+  const st=lockSt(), now=Date.now(), n=(st.last&&now-st.last<24*3600000?(st.n||0):0)+1;
+  LS.set(PINK,JSON.stringify({n,last:now,until:now+(n>1?3600000:60000)}));
+  fx('bad'); speak('Yanlış şifre'); showLock(); return false;
+}
+let lockT=null;
+function showLock(){
+  const st=lockSt(), left=(st.until||0)-Date.now(), el=$('lockFx');
+  if(left<=0){ el.classList.remove('on'); clearInterval(lockT); lockT=null; return false; }
+  const hour=st.until-st.last>60000;
+  $('lockM').textContent=hour?'1 saat bekleyin veya cihazı yetkiliye verin.':'1 dakika bekleyin veya cihazı yetkiliye verin.';
+  const tick=()=>{ const l=Math.max(0,Math.ceil(((lockSt().until||0)-Date.now())/1000));
+    $('lockC').textContent=Math.floor(l/60)+':'+String(l%60).padStart(2,'0'); if(!l) showLock(); };
+  tick(); el.classList.add('on'); if(document.activeElement) document.activeElement.blur();
+  if(!lockT) lockT=setInterval(tick,500); return true;
+}
+// Kilitliyken klavye / barkod okuyucu girişi de engellenir
+document.addEventListener('keydown',e=>{ if($('lockFx').classList.contains('on')){ e.preventDefault(); e.stopPropagation(); } },true);
+async function changePin(){
+  if(!await pinGate()) return;
+  if(await setNewPin()) note('✅ Yeni yönetici şifresi kaydedildi.');
+}
+showLock();
+
 /* ================= GEÇİCİ: HER ŞEYİ SIFIRLA (sonraki sürümde kaldırılacak) ================= */
 async function wipeAll(){
+  if(!await pinGate()) return;
   const cloud=window.Cloud&&window.Cloud.on;
   if(!await ask(`⚠️ HER ŞEY SİLİNECEK\n\n${S.orders.length} sipariş · ${S.rolls.length} top · ${S.ships.length} sevkiyat · ${S.desen.length} desen fotoğrafı\n${cloud?'Buluttan ve bu telefondan':'Bu telefondan'} kalıcı olarak silinir. Geri alınamaz.\n\nDevam edilsin mi?`)) return;
   if(!await ask('SON ONAY\n\nTüm siparişler, toplar, sevkiyatlar, fotoğraflar ve yedekler silinecek.\nBarkod 000001\'den, sevkiyat SVK-0001\'den yeniden başlar.\n\nEmin misiniz?')) return;
@@ -1801,9 +1899,11 @@ async function wipeAll(){
     toast('Siliniyor…');
     try{ await window.Cloud.wipe(); }catch(e){ console.error(e); return note('Bulut silinemedi: '+(e.message||e)); }
   }
-  try{ Object.keys(localStorage).filter(k=>k.startsWith('uretim-')&&k!==SIZEK).forEach(k=>localStorage.removeItem(k)); }catch(e){}
+  try{ Object.keys(localStorage).filter(k=>k.startsWith('uretim-')&&k!==SIZEK&&k!==PINK).forEach(k=>localStorage.removeItem(k)); }catch(e){}
   for(const k in IMG) delete IMG[k];
+  const pin=S.meta&&S.meta.pin;
   S=EMPTY(); RIX=null; U={}; LD=null; Y={cu:'',o:''}; openO=null;
+  if(pin) DB.write([['put','meta',{colors:[],pin}]]); // yönetici şifresi sıfırlamada korunur
   saveLocal(); go('uretim');
   note('✅ Her şey sıfırlandı. Uygulama sıfırdan başlıyor.');
 }
