@@ -167,6 +167,27 @@ label.f{display:block;font-size:13px;color:var(--mute);margin:12px 2px 6px;font-
 .bkbar i{background:#e07b00!important;animation:okBar 4.5s linear forwards!important}
 #yRem .roll.flash{animation:flash2 1.8s ease-out}
 @keyframes flash2{0%,40%{background:#ffe2b8}100%{background:transparent}}
+/* İptal onayı (yazarak) */
+#cxSheet{z-index:45}
+.cxbox{border:5px solid var(--bad)!important;text-align:center}
+.cxic{font-size:44px;line-height:1}.cxt{font-size:22px;font-weight:900;color:var(--bad);margin:6px 0}
+.cxi{font-size:16px;line-height:1.5;margin-bottom:6px}
+#cxIn{font-size:24px;font-weight:900;text-align:center;letter-spacing:.12em;text-transform:uppercase}
+.cxok{background:var(--bad)}.cxok:disabled{opacity:.35}
+/* Balonlar */
+#bubLoad{display:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));z-index:9;max-width:92%;
+  background:var(--ship);color:#fff;font-weight:700;font-size:14px;padding:9px 16px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;animation:bubPulse 1.8s ease-in-out infinite}
+#bubLoad.on{display:block}
+body.bubpad section.page.on{margin-top:46px}
+@keyframes bubPulse{0%,100%{box-shadow:0 0 0 0 rgba(46,139,87,.55),0 4px 14px rgba(0,0,0,.25)}50%{box-shadow:0 0 0 9px rgba(46,139,87,0),0 4px 14px rgba(0,0,0,.25)}}
+#bubPack{display:none;position:fixed;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:9;width:78px;height:78px;border-radius:50%;
+  background:#d32f2f;color:#fff;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;
+  box-shadow:0 4px 14px rgba(0,0,0,.3);animation:bubRed 1.6s ease-in-out infinite}
+#bubPack.on{display:flex}
+#bubPack .bpi{font-size:20px;line-height:1}#bubPack .bpt{font-size:9.5px;font-weight:800;line-height:1.1;margin-top:2px}
+#bubPack .bpn{position:absolute;top:-4px;right:-4px;min-width:24px;height:24px;border-radius:12px;background:#fff;color:#d32f2f;font-weight:900;font-size:13px;line-height:24px;padding:0 5px;border:2px solid #d32f2f}
+@keyframes bubRed{0%,100%{box-shadow:0 0 0 0 rgba(211,47,47,.6),0 4px 14px rgba(0,0,0,.3)}50%{box-shadow:0 0 0 10px rgba(211,47,47,0),0 4px 14px rgba(0,0,0,.3)}}
 .cuh{display:flex;justify-content:space-between;gap:8px;margin:14px 2px 4px;font-weight:800;color:var(--brand)}.cuh span{font-size:13px;color:var(--mute)}
 .pos{flex:none;width:26px;height:26px;border-radius:50%;background:#e9f1f1;color:var(--brand);font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center}
 /* Desen fotoğrafı + sipariş tablosu */
@@ -616,6 +637,17 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
     <div class="okbar bkbar"><i></i></div>
   </div>
 </div>
+<div class="sheet dlg" id="cxSheet"><div class="box cxbox">
+  <div class="cxic">⚠️</div>
+  <div class="cxt">YÜKLEME İPTAL EDİLECEK</div>
+  <div class="cxi" id="cxInfo"></div>
+  <label class="f" style="text-align:left">Onaylamak için aşağıya <b>İPTAL</b> yazın:</label>
+  <input id="cxIn" autocomplete="off" autocapitalize="characters" placeholder="İPTAL">
+  <button class="btn cxok" id="cxOk" disabled>✕ Yüklemeyi iptal et</button>
+  <button class="btn sec" id="cxNo">Vazgeç, yüklemeye devam</button>
+</div></div>
+<div id="bubLoad" onclick="go('yukle')"></div>
+<div id="bubPack" onclick="goPack()"></div>
 <div id="toast"></div>
 <div id="printArea"></div>
 <script>
@@ -1241,9 +1273,18 @@ $('yCust').onchange=e=>{ Y={cu:e.target.value,o:''}; renderYukle(); };
 $('yOrder').onchange=e=>{ Y.o=e.target.value; renderYukle(); };
 function startLoad(){ const o=orderById(Y.o); if(!o) return toast('Sipariş seçin');
   LD={cu:o.customer,o:o.id,ids:[],ts:Date.now()}; saveLD(); remOpen=false; $('sRes').className='sres'; renderYukle(); setTimeout(()=>$('sManual').focus(),60); }
-async function cancelLoad(){ if(!LD) return;
-  if(!await ask(`Yükleme iptal edilsin mi?${LD.ids.length?`\n${LD.ids.length} okutma silinir (toplar depoda kalır).`:''}`)) return;
-  LD=null; saveLD(); stopCam(); $('sRes').className='sres'; renderYukle(); }
+async function cancelLoad(){ if(!LD) return; const o=orderById(LD.o), n=LD.ids.length;
+  if(!n){ if(!await ask('Yükleme iptal edilsin mi?\n(Henüz okutma yok.)')) return; }
+  else{ warnFx('Dikkat! Yükleme iptal edilecek'); if(!await typeConfirm(o,n)) return; }
+  LD=null; saveLD(); stopCam(); $('sRes').className='sres'; renderYukle(); renderBubbles(); toast('Yükleme iptal edildi'); }
+/* Yanlışlıkla iptali önlemek için: "İPTAL" yazılmadan buton çalışmaz */
+const isIptal=v=>v.trim().toLocaleUpperCase('tr')==='İPTAL'||v.trim().toUpperCase()==='IPTAL';
+function typeConfirm(o,n){ return new Promise(res=>{
+  $('cxInfo').innerHTML=`${esc(o?o.customer:'?')}${o&&o.no?' · #'+esc(o.no):''}<br><b>${n} okutma silinecek</b> (toplar depoda kalır)`;
+  $('cxIn').value=''; $('cxOk').disabled=true; $('cxSheet').classList.add('open'); setTimeout(()=>$('cxIn').focus(),80);
+  $('cxIn').oninput=()=>{ $('cxOk').disabled=!isIptal($('cxIn').value); };
+  $('cxOk').onclick=()=>{ if(!isIptal($('cxIn').value)) return; $('cxSheet').classList.remove('open'); res(true); };
+  $('cxNo').onclick=()=>{ $('cxSheet').classList.remove('open'); res(false); }; }); }
 function toggleRemain(){ remOpen=!remOpen; renderSession(); }
 function showRes(kind,title,sub){ const r=$('sRes'); r.className='sres '+kind; r.innerHTML=esc(title)+(sub?`<small>${esc(sub)}</small>`:''); }
 let ldBusy=false; // geri alma sorusu / animasyonu açıkken okutma beklemede
@@ -1259,7 +1300,7 @@ function handleCode(raw){
   if(LD.ids.includes(code)){ fx('warn'); speak('Bu zaten yüklendi. Geri alınsın mı?',500); showRes('warn','⚠️ Bu top zaten okutuldu',info); return askReturn(code); }
   if(r.loadTs){ fx('warn'); speak('Bu zaten sevk edildi',500); return showRes('warn','⚠️ Bu top daha önce sevk edildi',info+' · '+fmtTs(r.loadTs)); }
   if(!isReady(r)){ fx('bad'); speak('Etiketi basılmamış',1000); return showRes('bad','❌ Etiketi basılmamış top',info); }
-  LD.ids.push(code); saveLD(); fx('ok'); speak(String(onoOf(r)),150); showRes('ok','✅ Okundu ('+LD.ids.length+')  ·  Top '+onoOf(r),info); renderSession();
+  LD.ids.push(code); saveLD(); renderBubbles(); fx('ok'); speak(String(onoOf(r)),150); showRes('ok','✅ Okundu ('+LD.ids.length+')  ·  Top '+onoOf(r),info); renderSession();
 }
 /* Yüklemeden çıkarma: aynı etiketi tekrar okutmak veya ✕ → güçlü soru → "Depoya geri alındı" animasyonu */
 function askReturn(id){ const r=S.rolls.find(x=>x.id===id); if(!r||!LD) return;
@@ -1767,10 +1808,25 @@ async function wipeAll(){
   note('✅ Her şey sıfırlandı. Uygulama sıfırdan başlıyor.');
 }
 
+/* ================= FAKAT BİLDİRİMLERİ (balonlar) =================
+   🚚 Yükleme devam ediyor (üstte, yeşil) — Yükleme sayfası dışında, devam eden yükleme varken.
+   📦 Paketleme yapılıyor (sağ altta, kırmızı yuvarlak) — Üretim sayfası dışında, etiket bekleyen top varken. */
+function renderBubbles(){
+  const bl=$('bubLoad'), bp=$('bubPack'); if(!bl) return;
+  const o=LD&&orderById(LD.o);
+  if(o&&page!=='yukle'){ const all=depotRolls(LD.o).length; bl.innerHTML=`🚚 Yükleme devam ediyor · ${esc(o.customer)}${o.no?' #'+esc(o.no):''} · <b>${LD.ids.length} / ${all}</b>`; bl.className='on'; }
+  else bl.className='';
+  document.body.classList.toggle('bubpad',bl.className==='on');
+  const n=pendingRolls().length;
+  if(n&&page!=='uretim'){ bp.innerHTML=`<span class="bpn">${n}</span><span class="bpi">📦</span><span class="bpt">Paketleme<br>yapılıyor</span>`; bp.className='on'; }
+  else bp.className='';
+}
+function goPack(){ go('uretim'); setTimeout(()=>{ const e=$('uPend'); if(e) e.scrollIntoView({block:'start',behavior:'smooth'}); },80); }
+
 /* ================= GENEL ================= */
 // Sadece açık olan sayfa çizilir (sayfa değişince go() yeniden çizer)
 const PAGES={uretim:[renderUretim],orders:[renderOrders,renderBk],yukle:[renderYukle,renderShips],depo:[renderDepo],hist:[renderHist],rep:[renderRep]};
-function renderAll(){ norm(); purgeDue(); (PAGES[page]||[]).forEach(f=>f()); renderBkBanner(); }
+function renderAll(){ norm(); purgeDue(); (PAGES[page]||[]).forEach(f=>f()); renderBkBanner(); renderBubbles(); }
 renderAll(); backfillOno();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Uygulama olarak yükleme (Chrome) */
