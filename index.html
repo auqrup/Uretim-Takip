@@ -81,16 +81,37 @@ label.f{display:block;font-size:13px;color:var(--mute);margin:12px 2px 6px;font-
 #okFx{position:fixed;inset:0;z-index:40;background:rgba(8,40,22,.72);display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:14px}
 #okFx.open{display:flex;animation:okIn .18s ease-out}
 .okb{background:#fff;border-radius:24px;padding:22px 20px 16px;width:100%;max-width:360px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35);border:4px solid var(--ship);animation:okPop .45s cubic-bezier(.2,1.6,.4,1)}
-.okc{width:92px;height:92px;display:block;margin:0 auto 6px}
-.okc circle{fill:var(--ship);stroke:none;transform-origin:center;animation:okPop .4s ease-out}
-.okc path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:40;animation:okDraw .35s .25s ease-out forwards}
+.oksc{width:100%;max-width:300px;height:auto;display:block;margin:0 auto 2px;overflow:visible}
+.okfl{stroke:#cfd8d8;stroke-width:2}
+.okdepo path,.okdepo line{fill:none;stroke:var(--brand);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.okdepo text{font:800 10px system-ui,sans-serif;fill:var(--brand);letter-spacing:.08em}
+.okold{fill:#d8c7a0;stroke:#a88f5a;stroke-width:1.5}
+.okroll line{stroke:rgba(255,255,255,.25);stroke-width:2}
+.okfab{fill:#8e2430}.okend{fill:#6d1a24}.okcore{fill:#e8dcc0}
+.okwrap{fill:rgba(170,215,235,.35);stroke:#7fb7cf;stroke-width:2;transform-origin:12px 81px;transform:scaleX(0);animation:okWrap .7s .35s ease-in-out forwards}
+.okshine{fill:none;stroke:rgba(255,255,255,.85);stroke-width:2.5;stroke-linecap:round;opacity:0;animation:okFade .3s 1s forwards}
+.okroll{animation:okPop .35s ease-out}
+.okmv{animation:okMove 1.1s 1.25s cubic-bezier(.5,0,.3,1.25) forwards}
+.okcheck{opacity:0;transform-origin:224px 16px;animation:okCk .35s 2.35s ease-out forwards}
+.okcheck circle{fill:var(--ship)}.okcheck path{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.okpp{width:100%;max-width:260px;height:auto;display:block;margin:10px auto 0;overflow:visible}
+.okpaper{fill:#fffdf5;stroke:#d9d2bf;stroke-width:1.5}.okrule{stroke:#e6dfcc;stroke-width:1.2}
+.okink{fill:none;stroke:#1d4f8c;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:130;stroke-dashoffset:130;animation:okInk 2s .5s linear forwards}
+.okpen{animation:okPen 2s .5s linear forwards;transform:translate(52px,31px)}
+.okpbody{fill:#f2b705;stroke:#a07a00;stroke-width:.8}.okptip{fill:#e9c9a0;stroke:#a07a00;stroke-width:.6}.okperas{fill:#e57373}
+@keyframes okWrap{to{transform:scaleX(1)}}
+@keyframes okFade{to{opacity:1}}
+@keyframes okMove{0%{transform:translate(0,0)}35%{transform:translate(40px,-8px)}100%{transform:translate(169px,12px) scale(.62)}}
+@keyframes okCk{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+@keyframes okInk{to{stroke-dashoffset:0}}
+@keyframes okPen{0%{transform:translate(52px,31px)}10%{transform:translate(66px,27px)}20%{transform:translate(78px,33px)}30%{transform:translate(90px,27px)}40%{transform:translate(102px,33px)}50%{transform:translate(114px,27px)}60%{transform:translate(126px,33px)}70%{transform:translate(138px,27px)}80%{transform:translate(150px,33px)}90%{transform:translate(162px,27px)}100%{transform:translate(162px,31px)}}
 .okt{font-weight:900;color:var(--ship);font-size:22px;letter-spacing:.06em}
 .oktop{font-size:54px;font-weight:900;color:var(--brand);line-height:1.05;margin-top:4px}
 .oklbl{font-size:19px;font-weight:800;margin-top:4px}
 .okmk{font-size:24px;font-weight:900;margin-top:4px}
 .okcnt{font-size:15px;font-weight:800;color:var(--brand);margin-top:8px}
 .okno{font-family:monospace;color:var(--mute);margin-top:4px}
-.okbar{height:5px;background:#e3f3ea;border-radius:3px;margin-top:12px;overflow:hidden}.okbar i{display:block;height:100%;background:var(--ship);animation:okBar 2.6s linear forwards}
+.okbar{height:5px;background:#e3f3ea;border-radius:3px;margin-top:12px;overflow:hidden}.okbar i{display:block;height:100%;background:var(--ship);animation:okBar 3.4s linear forwards}
 .okundo{border:none;background:#fff;color:var(--bad);font:inherit;font-weight:800;font-size:16px;padding:12px 22px;border-radius:14px}
 @keyframes okIn{from{opacity:0}}@keyframes okPop{from{transform:scale(.6);opacity:0}}@keyframes okDraw{to{stroke-dashoffset:0}}@keyframes okBar{from{width:100%}to{width:0}}
 #uPend .roll.flash{animation:flash 1.6s ease-out}
@@ -101,6 +122,9 @@ label.f{display:block;font-size:13px;color:var(--mute);margin:12px 2px 6px;font-
 .yprog{font-size:16px;font-weight:700;color:var(--brand)}.yprog b{font-size:22px;font-weight:900}
 .yprog .kal{color:var(--warn)}.yprog .tot{margin-top:6px}
 .ypbar{height:10px;background:#e8ecec;border-radius:6px;overflow:hidden;margin-top:8px}.ypbar i{display:block;height:100%;background:var(--ship)}
+/* Üst giriş kutusu: nabız gibi atan kalın çerçeve (Etiket bekleyenler'in dönen çerçevesinden farklı) */
+.card.ufc{border:3px solid var(--brand2);animation:ufPulse 2.4s ease-in-out infinite}
+@keyframes ufPulse{0%,100%{border-color:var(--brand2);box-shadow:0 0 0 0 rgba(29,90,96,.45)}50%{border-color:#2e8b57;box-shadow:0 0 0 7px rgba(46,139,87,0)}}
 .cuh{display:flex;justify-content:space-between;gap:8px;margin:14px 2px 4px;font-weight:800;color:var(--brand)}.cuh span{font-size:13px;color:var(--mute)}
 .pos{flex:none;width:26px;height:26px;border-radius:50%;background:#e9f1f1;color:var(--brand);font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center}
 /* Desen fotoğrafı + sipariş tablosu */
@@ -242,7 +266,7 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
     <div id="bkBanner"></div>
     <div id="uNoOrder" class="card empty" style="display:none">Açık sipariş yok.<button class="btn" onclick="go('orders');openOrder()">＋ Sipariş ekle</button></div>
     <div id="uForm">
-      <div class="card">
+      <div class="card ufc">
         <label class="f" style="margin-top:0">1 · Müşteri</label>
         <select id="uCust"></select>
         <div id="uOrdWrap"><label class="f">2 · Sipariş</label><select id="uOrder"></select></div>
@@ -472,15 +496,33 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
 <div class="sheet dlg" id="imgView" onclick="this.classList.remove('open')"><div class="box" style="padding:10px;max-width:640px">
   <img id="imgBig" alt="" style="width:100%;border-radius:12px;display:block;background:#eee"><p id="imgCap" style="text-align:center;font-weight:800;margin:10px 0 4px;color:var(--brand)"></p>
 </div></div>
-<div id="okFx" onclick="if(event.target===this)okClose()">
-  <div class="okb" onclick="okClose()">
-    <svg class="okc" viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14 27 l8 8 l16 -17"/></svg>
+<div id="okFx">
+  <div class="okb">
+    <svg class="oksc" viewBox="0 0 240 110" aria-hidden="true">
+      <line x1="4" y1="101" x2="236" y2="101" class="okfl"/>
+      <g class="okdepo"><path d="M168 46 L200 12 L232 46" /><line x1="172" y1="46" x2="172" y2="100"/><line x1="228" y1="46" x2="228" y2="100"/><line x1="172" y1="72" x2="228" y2="72"/><line x1="172" y1="100" x2="228" y2="100"/>
+        <rect x="182" y="78" width="36" height="16" rx="3" class="okold"/><text x="200" y="40" text-anchor="middle">DEPO</text></g>
+      <g class="okmv"><g class="okroll">
+        <rect x="18" y="66" width="56" height="30" rx="4" class="okfab"/>
+        <line x1="30" y1="66" x2="30" y2="96"/><line x1="42" y1="66" x2="42" y2="96"/><line x1="54" y1="66" x2="54" y2="96"/><line x1="66" y1="66" x2="66" y2="96"/>
+        <ellipse cx="18" cy="81" rx="6" ry="15" class="okend"/><ellipse cx="18" cy="81" rx="2" ry="5" class="okcore"/>
+        <rect x="12" y="63" width="66" height="36" rx="6" class="okwrap"/>
+        <path d="M24 70 L34 92 M44 70 L54 92 M62 70 L70 86" class="okshine"/>
+      </g></g>
+      <g class="okcheck"><circle cx="224" cy="16" r="11"/><path d="M218 16 l4 4 l8 -9"/></g>
+    </svg>
     <div class="okt">KAYDEDİLDİ</div>
     <div id="okTop" class="oktop"></div>
     <div id="okLbl" class="oklbl"></div>
     <div id="okMk" class="okmk"></div>
     <div id="okCnt" class="okcnt"></div>
     <div id="okNo" class="okno"></div>
+    <svg class="okpp" viewBox="0 0 240 54" aria-hidden="true">
+      <rect x="40" y="6" width="160" height="44" rx="4" class="okpaper"/>
+      <line x1="52" y1="18" x2="150" y2="18" class="okrule"/><line x1="52" y1="40" x2="186" y2="40" class="okrule"/>
+      <path d="M54 31 q6 -8 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0" class="okink"/>
+      <g class="okpen"><g transform="rotate(35)"><rect x="0" y="-36" width="7" height="30" rx="1.5" class="okpbody"/><path d="M0 -6 L3.5 2 L7 -6 Z" class="okptip"/><rect x="0" y="-40" width="7" height="5" rx="1.5" class="okperas"/></g></g>
+    </svg>
     <div class="okbar"><i></i></div>
   </div>
   <button class="okundo" onclick="okUndo()">↩ Yanlış – geri al</button>
@@ -690,13 +732,16 @@ function okFx(r,lbl,cnt,q){
   $('okCnt').innerHTML=q?(cnt===q?'✅ Bu renk tamamlandı: '+cnt+' / '+q:cnt>q?'⚠️ Fazla: '+cnt+' / '+q:'Bu renkte '+cnt+' / '+q):'';
   $('okNo').textContent='No '+r.id;
   const el=$('okFx'); el.classList.remove('open'); void el.offsetWidth; el.classList.add('open');
-  clearTimeout(okT); okT=setTimeout(okClose,2600);
+  clearTimeout(okT); okT=setTimeout(okClose,3400);
 }
 function okClose(){ clearTimeout(okT); const el=$('okFx'); if(!el.classList.contains('open')) return; el.classList.remove('open');
   const row=document.querySelector(`#uPend [data-id="${okId}"]`); if(row){ row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); row.scrollIntoView({block:'nearest',behavior:'smooth'}); }
   setTimeout(()=>$('uM').focus(),50); }
-function okUndo(){ clearTimeout(okT); $('okFx').classList.remove('open'); const r=S.rolls.find(x=>x.id===okId);
-  if(r&&!r.printTs&&!r.loadTs){ DB.write([['del','rolls',r.id]]); tone([[523,0,.15],[392,.15,.25]]); toast('Geri alındı – Top '+r.ono+' silindi'); } setTimeout(()=>$('uM').focus(),50); }
+async function okUndo(){ clearTimeout(okT); $('okFx').classList.remove('open'); const r=S.rolls.find(x=>x.id===okId);
+  if(r&&!r.printTs&&!r.loadTs){ const o=orderById(r.orderId), c=colorOf(o,r.colorId)||{name:'?'};
+    DB.write([['del','rolls',r.id]]); tone([[523,0,.15],[392,.15,.25]]);
+    await dlg(`↩ TOP ${onoOf(r)} SİLİNDİ\n\n${o?prodOf(o,c)+' · ':''}${c.name}\n${f1(r.m)} m · ${f1(r.kg)} kg · No ${r.id}\n\nBu top kaydedilmedi.\nDoğru ölçülerle tekrar girin.`,false); }
+  setTimeout(()=>$('uM').focus(),50); }
 /* Etiket bekleyenler: kaydedilmiş ama etiketi henüz basılmamış toplar (eski kayıtlar basılmış sayılır) */
 const pendingRolls=()=>S.rolls.filter(r=>!r.printTs&&!r.parti&&r.ts>0&&orderById(r.orderId)&&!orderById(r.orderId).archived).sort((a,b)=>a.ts-b.ts);
 function renderPending(){
