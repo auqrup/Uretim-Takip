@@ -17,6 +17,7 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Tahoma,sans-serif;font-size:16px}
 header{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:10px}
 header h1{font-size:19px;margin:0;flex:1}
+.setb{flex:none;width:42px;height:42px;border-radius:12px;border:0;background:rgba(255,255,255,.16);font-size:22px;line-height:1;cursor:pointer}.setb:active{background:rgba(255,255,255,.3)}
 header small{display:block;font-weight:400;opacity:.75;font-size:12px}
 .sync{font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.16);white-space:nowrap}
 .sync.ok{background:#2e8b57}.sync.pending{background:#d98a1c}.sync.offline{background:#6e7476}.sync.err{background:#b33}
@@ -336,6 +337,7 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
 <header>
   <h1>Üretim Takip<small>Kumaş topu · metre · kg · etiket</small></h1>
   <span class="sync" id="syncChip" style="display:none"></span>
+  <button class="setb" onclick="openSettings()" aria-label="Ayarlar">⚙️</button>
 </header>
 
 <main>
@@ -359,22 +361,6 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
       </div>
       <h2>🏷 Etiket bekleyenler (<span id="uPendN">0</span>)</h2>
       <div class="card" id="uPend"></div>
-      <h2>Etiket ayarı</h2>
-      <div class="card">
-        <label class="f" style="margin-top:0">Etiket boyutu (yazıcıya göre)</label>
-        <select id="uSize">
-          <option value="100x150">100 × 150 mm (dikey)</option>
-          <option value="80x120">80 × 120 mm</option>
-          <option value="70x100">70 × 100 mm</option>
-          <option value="60x100">60 × 100 mm</option>
-          <option value="50x80">50 × 80 mm</option>
-          <option value="a4">A4 kâğıt (normal yazıcı ile deneme)</option>
-        </select>
-        <button class="btn sec sm" onclick="testLabel()">🖨 Deneme etiketi yazdır</button>
-        <label class="f">🔊 Sesler</label>
-        <select id="uSnd"><option value="all">Uyarı sesleri + Türkçe konuşma</option><option value="tones">Sadece uyarı sesleri</option></select>
-        <p class="small" style="margin:10px 2px 0">Etiket, telefonun “Yazdır” penceresinden yazıcıya gider. Bluetooth etiket yazıcısı Android yazdırma hizmetini desteklemeli. Ölçek %100 olmalı.</p>
-      </div>
     </div>
       <button class="btn sec" id="uTodayBtn" onclick="openToday()">📋 Bugün üretilenler</button>
   </section>
@@ -389,28 +375,6 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
       <summary>Arşiv (<span id="archCount">0</span>)</summary>
       <div id="archList"></div>
     </details>
-    <h2>Yedekleme</h2>
-    <div class="card">
-      <div id="bkInfo" class="small" style="line-height:1.6"></div>
-      <button class="btn sm" onclick="shareNow()">📤 Yedeği WhatsApp'a gönder</button>
-      <button class="btn sec sm" onclick="$('bkFile').click()">📥 Yedek dosyasından geri yükle</button>
-      <input type="file" id="bkFile" accept=".txt,.json,text/plain,application/json" style="display:none">
-      <details style="margin-top:10px"><summary class="small" style="cursor:pointer;font-weight:700;padding:6px 0">Telefondaki otomatik yedekler (<span id="bkCount">0</span>)</summary><div id="bkList"></div></details>
-    </div>
-    <h2>Hesap</h2>
-    <div class="card">
-      <p class="small" style="margin:0" id="acctLine">Yerel mod (bulut bağlı değil)</p>
-      <p class="small" style="margin:8px 0 0" id="stInfo"></p>
-      <button class="btn sm" id="installBtn" style="display:none">📲 Uygulamayı telefona yükle</button>
-      <p class="small" id="installHint" style="display:none;margin:10px 2px 0">📲 Uygulama olarak yüklemek için: Chrome menüsü (⋮) → <b>Uygulamayı yükle</b> / <b>Ana ekrana ekle</b>.</p>
-      <button class="btn sec sm" onclick="changePin()">🔐 Yönetici şifresini değiştir</button>
-      <button class="btn sec sm" id="logoutBtn" style="display:none">Çıkış yap</button>
-    </div>
-    <!-- GEÇİCİ: deneme verilerini temizlemek için. Sonraki sürümde kaldırılacak. -->
-    <div class="card" style="border:2px dashed var(--bad)">
-      <p class="small" style="margin:0"><b style="color:var(--bad)">Geçici:</b> Deneme verilerini silip sıfırdan başlamak için.</p>
-      <button class="btn danger sm" onclick="wipeAll()">🗑 Her şeyi sıfırla</button>
-    </div>
   </section>
 
   <!-- YÜKLEME -->
@@ -547,6 +511,55 @@ details.arch summary{font-size:14px;color:var(--mute);font-weight:700;padding:12
     <input id="lgPass" type="password" placeholder="Şifre" autocomplete="current-password">
     <button class="btn" id="lgBtn">Giriş yap</button>
     <p class="small" id="lgErr" style="color:#b33"></p>
+  </div>
+</div>
+<div class="sheet" id="setSheet" onclick="if(event.target===this)closeSheet('setSheet')">
+  <div class="box">
+    <h3>⚙️ Ayarlar</h3>
+      <h2>🏷 Etiket</h2>
+    <div class="card">
+      <label class="f" style="margin-top:0">Etiket boyutu (yazıcıya göre)</label>
+      <select id="uSize">
+        <option value="100x150">100 × 150 mm (dikey)</option>
+        <option value="80x120">80 × 120 mm</option>
+        <option value="70x100">70 × 100 mm</option>
+        <option value="60x100">60 × 100 mm</option>
+        <option value="50x80">50 × 80 mm</option>
+        <option value="a4">A4 kâğıt (normal yazıcı ile deneme)</option>
+      </select>
+      <button class="btn sec sm" onclick="testLabel()">🖨 Deneme etiketi yazdır</button>
+      <p class="small" style="margin:10px 2px 0">Etiket, telefonun “Yazdır” penceresinden yazıcıya gider. Bluetooth etiket yazıcısı Android yazdırma hizmetini desteklemeli. Ölçek %100 olmalı.</p>
+    </div>
+      <h2>🔊 Sesler</h2>
+      <div class="card">
+        <label class="f" style="margin-top:0">Sesler</label>
+        <select id="uSnd"><option value="all">Uyarı sesleri + Türkçe konuşma</option><option value="tones">Sadece uyarı sesleri</option></select>
+      </div>
+    <h2>🔐 Yönetici şifresi</h2>
+    <div class="card"><p class="small" style="margin:0">Sipariş ekleme, düzenleme, arşiv, silme, yedek geri yükleme ve sıfırlama bu şifreyle açılır.</p>
+      <button class="btn sec sm" onclick="changePin()">🔐 Yönetici şifresini değiştir</button></div>
+    <h2>💾 Yedekleme</h2>
+    <div class="card">
+      <div id="bkInfo" class="small" style="line-height:1.6"></div>
+      <button class="btn sm" onclick="shareNow()">📤 Yedeği WhatsApp'a gönder</button>
+      <button class="btn sec sm" onclick="$('bkFile').click()">📥 Yedek dosyasından geri yükle</button>
+      <input type="file" id="bkFile" accept=".txt,.json,text/plain,application/json" style="display:none">
+      <details style="margin-top:10px"><summary class="small" style="cursor:pointer;font-weight:700;padding:6px 0">Telefondaki otomatik yedekler (<span id="bkCount">0</span>)</summary><div id="bkList"></div></details>
+    </div>
+    <h2>☁ Hesap</h2>
+    <div class="card">
+      <p class="small" style="margin:0" id="acctLine">Yerel mod (bulut bağlı değil)</p>
+      <p class="small" style="margin:8px 0 0" id="stInfo"></p>
+      <button class="btn sm" id="installBtn" style="display:none">📲 Uygulamayı telefona yükle</button>
+      <p class="small" id="installHint" style="display:none;margin:10px 2px 0">📲 Uygulama olarak yüklemek için: Chrome menüsü (⋮) → <b>Uygulamayı yükle</b> / <b>Ana ekrana ekle</b>.</p>
+      <button class="btn sec sm" id="logoutBtn" style="display:none">Çıkış yap</button>
+    </div>
+    <!-- GEÇİCİ: deneme verilerini temizlemek için. Sonraki sürümde kaldırılacak. -->
+    <div class="card" style="border:2px dashed var(--bad)">
+      <p class="small" style="margin:0"><b style="color:var(--bad)">Geçici:</b> Deneme verilerini silip sıfırdan başlamak için.</p>
+      <button class="btn danger sm" onclick="wipeAll()">🗑 Her şeyi sıfırla</button>
+    </div>
+    <button class="btn sec" onclick="closeSheet('setSheet')">Kapat</button>
   </div>
 </div>
 <div class="sheet dlg" id="dlg"><div class="box">
@@ -1291,6 +1304,7 @@ async function saveOrder(){
   DB.write([['put','orders',o]]); closeSheet('orderSheet'); toast(old?'Sipariş güncellendi ✓':'Sipariş eklendi ✓');
   if(!old){ U={cu:o.customer,o:o.id,cid:''}; renderUretim(); }
 }
+function openSettings(){ renderBk(); renderInstall(); $('setSheet').classList.add('open'); }
 function closeSheet(id){ $(id).classList.remove('open'); }
 
 
@@ -1861,7 +1875,9 @@ async function setNewPin(){
 async function pinGate(){
   if(showLock()) return false;
   if(Date.now()<pinOkUntil) return true;
-  if(window.Cloud&&window.Cloud.on&&!window.Cloud.ready){ note('Bulut bağlanıyor, birkaç saniye sonra tekrar deneyin.'); return false; }
+  // Bulut modunda (yerel değilse) bulut verisi gelmeden şifre kontrolü yapılmaz: aksi halde şifre yokmuş gibi görünür
+  const cloudMode=!new URLSearchParams(location.search).has('yerel');
+  if(cloudMode&&!(window.Cloud&&window.Cloud.ready)){ note(window.Cloud&&window.Cloud.on&&!navigator.onLine?'İnternet yok. Bu işlem için internet gerekli.':'Bulut bağlanıyor… Giriş yaptıysanız birkaç saniye sonra tekrar deneyin.'); return false; }
   const P=S.meta&&S.meta.pin;
   if(!P||!P.h){ return await setNewPin(); }
   const v=await pinPad('🔒 Yönetici şifresi','Bu işlem için şifre gerekli'); if(v==null) return false;
